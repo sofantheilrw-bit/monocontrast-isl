@@ -2,7 +2,7 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 0.8.1
+ * @version 0.8.0
  */
 
 /* =========================================================
@@ -286,6 +286,28 @@ div[class*="sidebarResizeHandle_"] {
   grid-area: channels !important;
   justify-self: end;
   z-index: 5;
+}
+
+/* Скрываем сайдбар и серверы в полноэкранном режиме / при сворачивании и растягиваем page_ на 100% */
+div[class*="base_"][data-fullscreen="true"] div[class*="sidebar_"],
+div[class*="sidebar_"][class*="hidden_"],
+nav[class*="guilds_"][class*="hidden_"] {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+}
+
+div[class*="base_"][data-fullscreen="true"] > div[class*="content_"],
+div[class*="content_"]:has(> div[class*="sidebar_"][class*="hidden_"]) {
+  display: flex !important;
+  width: 100% !important;
+}
+
+div[class*="base_"][data-fullscreen="true"] div[class*="page_"],
+div[class*="content_"]:has(> div[class*="sidebar_"][class*="hidden_"]) > div[class*="page_"] {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
 }
 
 /* =========================================================
@@ -671,7 +693,4 @@ div[class*="nameplated_"] {
   visibility: visible !important;
 }
 
-span[class*="chipletContainerInner_"],
-div[class*="clanTag_"] {
-  visibility: visible !important;
-}
+/* Теги кланов оставляем под нативным управлением visibility Discord */
