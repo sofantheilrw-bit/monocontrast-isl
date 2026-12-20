@@ -1,0 +1,17 @@
+/* [8.8] Анимация появления меню, модалок и профилей */
+@keyframes mc-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--fx-pop-offset-y, 4px)) scale(var(--fx-pop-scale, 0.985));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+div[role="menu"][class*="menu_"],
+div[data-mana-component="modal"],
+div[class*="user-profile-popout"],
+div[class*="accountPopout_"] {
+  animation: mc-pop-in var(--fx-pop-speed, 0.14s) var(--fx-pop-easing, ease-out) both;
+}

@@ -1,0 +1,6 @@
+/* [9.3] Автоскрытие панели участников на узком окне (<= 1100px) */
+@media (max-width: 1100px) {
+  aside[class*="membersWrap_"] {
+    display: none !important;
+  }
+}

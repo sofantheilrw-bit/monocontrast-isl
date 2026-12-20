@@ -1,0 +1,7 @@
+/* [9.4] Компактный список серверов */
+nav[class*="guilds_"] {
+  --custom-guild-list-width: 58px !important;
+}
+nav[class*="guilds_"] div[class*="wrapper_"] {
+  transform: scale(0.9);
+}

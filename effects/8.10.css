@@ -1,0 +1,17 @@
+/* [8.10] Ретро-экран: scanlines + мягкая виньетка */
+#app-mount::after {
+  z-index: var(--fx-crt-z, 9999) !important;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      var(--fx-scanline-color, rgba(255, 255, 255, 0.03)) 0px,
+      var(--fx-scanline-color, rgba(255, 255, 255, 0.03)) 1px,
+      transparent 1px,
+      transparent var(--fx-scanline-gap, 3px)
+    ),
+    radial-gradient(
+      circle at center,
+      transparent var(--fx-vignette-start, 58%),
+      var(--fx-vignette-color, rgba(0, 0, 0, 0.45)) 100%
+    ) !important;
+}
