@@ -1,8 +1,8 @@
 /**
  * @name MonoContrast ISL
  * @author Ⅱ
- * @description Редактируемый цветной высокий контраст
- * @version 0.7.8
+ * @description Редактируемый цветной высокий контраст с разделёнными зонами, поддержкой Nitro и лабораторией эффектов
+ * @version 0.8.1
  */
 
 /* =========================================================
@@ -62,10 +62,11 @@
   --scrollbar-color: rgba(255, 255, 255, 0.4);
   --scrollbar-hover-color: rgba(255, 255, 255, 0.65);
 
-  --hc-font-main: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;    /* основной текст */
-  --hc-font-display: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif; /* заголовки */
-  --hc-font-code: "gg mono", "Source Code Pro", Consolas, monospace;                         /* код */
-  
+  --hc-font-main: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;      /* основной шрифт */
+  --hc-font-display: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;   /* шрифт заголовков */
+  --hc-font-code: "gg mono", "Source Code Pro", Consolas, monospace;                           /* моноширинный шрифт (код) */
+  /* Для Google Fonts вставь в самом верху файла (до :root): @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"); */
+
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
 
@@ -93,6 +94,7 @@
   --font-display: var(--hc-font-display);
   --font-headline: var(--hc-font-display);
   --font-code: var(--hc-font-code);
+
   --text-normal: var(--hc-text);
   --text-default: var(--hc-text);
   --text-muted: var(--hc-text-muted);
@@ -681,7 +683,7 @@ div[class*="clanTag_"] {
    Охватывает ВСЕ острова: серверы, каналы, ЛС, панель профиля,
    шапки, чат, участников, чат в войсе, Друзей, Активных,
    Nitro, Магазин, Задания и Путешествие.
-   Чтобы включить эффект, удаляй ОБА символа комментария сверху и снизу
+   Чтобы включить эффект, удаляй ОБА символа сверху (/*) и снизу (*/)
    ========================================================= */
 
 /* --- [8.1] ДЕТАЛЬНАЯ ПАЛИТРА — свой цвет рамки для каждой зоны --- */
@@ -917,7 +919,7 @@ div[class*="page_"] > div[class*="container_"] > section[class*="headerBar_"],
 div[class*="page_"] > div[class*="container_"] > div[class*="scroller_"],
 div[class*="page_"] > section[class*="container_"] > div[class*="container_"],
 div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"] {
-  box-shadow: 0 0 14px rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.14) !important;
 }
 
 div[class*="channelTextArea_"] div[class*="scrollableContainer_"]:focus-within {
@@ -982,7 +984,7 @@ div[class*="page_"] > div[class*="container_"] > section[class*="headerBar_"]:ho
 div[class*="page_"] > div[class*="container_"] > div[class*="scroller_"]:hover,
 div[class*="page_"] > section[class*="container_"] > div[class*="container_"]:hover,
 div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"]:hover {
-  box-shadow: inset 0 0 14px rgb(255, 255, 255) !important;
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.2) !important;
 }
 
 li[class*="messageListItem_"]:hover {
