@@ -2,7 +2,7 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 1.0.6
+ * @version 1.0.7
  */
 
 /* =========================================================
@@ -68,7 +68,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.6";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.7";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -393,14 +393,12 @@ div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*=
   height: auto !important;
   min-height: 0 !important;
 }
-div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] {
-  display: flex !important;
-  gap: var(--panel-gap) !important;
-}
 
 /* Звуковая панель: ровный фон и аккуратная стыковка боковой панели категорий */
 div[id^="popout_"] div[class*="picker_"][role="dialog"] {
   background: var(--overlay-bg) !important;
+  border: var(--border-width) solid var(--overlay-border-color) !important;
+  border-radius: var(--overlay-radius) !important;
   box-sizing: border-box !important;
   overflow: visible !important;
 }
@@ -470,7 +468,6 @@ div[class*="newMessagesBar_"] {
 }
 
 /* Голосовые каналы */
-div[class*="callContainer_"],
 div[class*="topControls_"],
 div[class*="topControls_"] > div,
 div[class*="headerWrapper_"] {
@@ -490,12 +487,13 @@ div[class*="topControls_"] div[class*="subtitleContainer_"] {
   max-width: 100% !important;
 }
 
-/* Скругление окна голосового канала / стрима + зазор до чата */
+/* Окно голосового канала / стрима (зазор задаётся родителем через gap) */
 div[class*="callContainer_"] {
+  border: none !important;
   border-radius: var(--panel-radius) !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
-  margin-bottom: var(--panel-gap) !important;
+  height: 100% !important;
 }
 
 /* Чат внутри голосового канала (защита от выезда поля ввода за рамку) */
@@ -630,7 +628,6 @@ aside[class*="aside_"]:not([class*="custom-profile-theme"]):not([class*="custom-
 /* Единая рамка, плотный фон и скругление (без тяжёлого backdrop-filter) */
 div[data-mana-component="modal"],
 div[class*="orbWalletContainer_"],
-div[id^="popout_"] div[class*="picker_"][role="dialog"],
 aside[class*="editingPanel_"],
 div[class*="accountPopout_"],
 div[class*="modalRoot_"],
