@@ -1,0 +1,38 @@
+/* [8.3b] Единое общее переливание через весь экран */
+@keyframes mc-shimmer-global {
+  0%   { background-position: 0 0, 0 0; }
+  100% { background-position: 0 0, 200vw 0; }
+}
+nav[class*="guilds_"],
+div[class*="sidebarList_"],
+section[class*="panels_"],
+div[class*="subtitleContainer_"],
+main[class*="chatContent_"],
+aside[class*="membersWrap_"],
+aside[class*="aside_"]:not([class*="custom-profile-theme"]):not([class*="custom-theme-background"]),
+div[class*="chatLayerWrapper_"] > div[class*="container_"]:not([class*="chatTarget_"]),
+div[class*="page_"] > main > section[role="navigation"],
+div[class*="peopleColumn_"],
+div[class*="nowPlayingColumn_"],
+div[class*="homeWrapper_"] > section[role="navigation"],
+div[class*="homeWrapper_"] > div[class*="container_"],
+div[class*="homeWrapper_"] > div[class*="scroller_"],
+div[class*="page_"] > div[class*="container_"] > section[class*="headerBar_"],
+div[class*="page_"] > div[class*="container_"] > div[class*="scroller_"],
+div[class*="page_"] > section[class*="container_"] > div[class*="container_"],
+div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"],
+div[class*="page_"] > div[class*="chat_"] > section[class*="header_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="pageBody_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="tabBar_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="scroller_"] {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  background-image:
+    linear-gradient(var(--fx-8-3-panel-bg, var(--panel-bg)), var(--fx-8-3-panel-bg, var(--panel-bg))),
+    var(--fx-grad-shimmer, linear-gradient(90deg, #ff6ac1, #7b61ff, #00e5ff, #39ff7a, #ff6ac1)) !important;
+  background-size: 100% 100%, 200vw 100vh !important;
+  background-attachment: scroll, fixed !important;
+  background-origin: padding-box, border-box !important;
+  background-clip: padding-box, border-box !important;
+  animation: mc-shimmer-global var(--fx-shimmer-speed, 8s) linear infinite var(--fx-shimmer-direction, normal) !important;
+}
