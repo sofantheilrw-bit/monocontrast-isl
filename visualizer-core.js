@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.0
+ * @version 0.5.1
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -202,27 +202,29 @@ module.exports = class MonoContrastVisualizer {
         const inputFocus = getVar("--fx-neon-focus-border");
         const inputBg = getVar("--fx-input-bg");
         const hoverBorder = getVar("--fx-hover-border");
-        const fx810Active = !!document.getElementById("mc-settings-fx-8-10") || !!getVar("--fx-8-10-font") || !!getVar("--fx-8-10-border");
+        const fx810BorderColor = getVar("--fx-8-10-border-color");
+        const fx810ShadowColor = getVar("--fx-8-10-shadow-color");
+        const fx810Border = fx810BorderColor || getVar("--fx-8-10-border");
         const fx810Font = getVar("--fx-8-10-font");
-        const fx810Border = getVar("--fx-8-10-border");
         const fx810Render = getVar("--fx-8-10-img-render");
         const fx810Focus = getVar("--fx-8-10-input-focus");
+        const fx810Active = !!document.getElementById("mc-settings-fx-8-10") || !!fx810Font || !!fx810Border;
 
         if (fx810Active && (fx810Render === "pixelated" || fx810Font.includes("Press Start 2P"))) {
-          colors = [borderVar, accent];
+          colors = [fx810BorderColor || borderVar, (fx810ShadowColor && fx810ShadowColor !== "#000000") ? fx810ShadowColor : accent];
           isPixelated = true;
           modeLabel = "Режим 8.10 (8-bit / NES)";
         } else if (fx810Active && (fx810Border.includes("d8d8ff") || fx810Border.includes("216, 216, 255") || fx810Font.includes("Pixelify"))) {
-          colors = ["#d8d8ff", "#6e6eff"];
+          colors = [fx810BorderColor || "#d8d8ff", fx810ShadowColor || "#6e6eff"];
           modeLabel = "Режим 8.10 (16-bit / SNES)";
         } else if (fx810Active && (fx810Border.includes("7da1c4") || fx810Border.includes("125, 161, 196") || fx810Font.includes("Tektur"))) {
-          colors = ["#7da1c4", "#cfe4ff"];
+          colors = [fx810BorderColor || "#7da1c4", fx810ShadowColor || "#cfe4ff"];
           modeLabel = "Режим 8.10 (32-bit / PS1)";
-        } else if (fx810Active && (fx810Focus === "#39ff7a" || fx810Border.includes("57, 255, 122"))) {
-          colors = ["#39ff7a", "#00d26a"];
+        } else if (fx810Active && (fx810Focus === "#39ff7a" || fx810Border.includes("57, 255, 122") || fx810Font.includes("JetBrains Mono"))) {
+          colors = [fx810Focus || fx810BorderColor || "#39ff7a", fx810ShadowColor || "#00d26a"];
           modeLabel = "Режим 8.10 (Консоль / терминал)";
-        } else if (fx810Active && (fx810Focus === "#7aa2f7" || fx810Border.includes("122, 162, 247"))) {
-          colors = ["#7aa2f7", "#bb9af7"];
+        } else if (fx810Active && (fx810Focus === "#7aa2f7" || fx810Border.includes("122, 162, 247") || fx810Font.includes("Fira Code"))) {
+          colors = [fx810Focus || fx810BorderColor || "#7aa2f7", fx810ShadowColor || "#bb9af7"];
           modeLabel = "Режим 8.10 (Редактор кода / IDE)";
         } else if (consolePrompt && consolePrompt !== "none") {
           colors = [inputColor || "#39ff7a", inputFocus || "#00d26a"];
@@ -242,6 +244,7 @@ module.exports = class MonoContrastVisualizer {
           colors = [hoverBorder, accent];
           modeLabel = "Режим 8.7 (неон ховер)";
         } else if (fx810Active) {
+          if (fx810BorderColor) colors = [fx810BorderColor, accent];
           modeLabel = "Режим 8.10 (CRT)";
         } else if (cs.borderTopColor && cs.borderTopColor !== borderVar && cs.borderTopColor !== "rgba(0, 0, 0, 0)") {
           colors = [cs.borderTopColor, accent];
