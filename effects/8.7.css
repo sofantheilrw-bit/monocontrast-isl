@@ -1,0 +1,58 @@
+/* [8.7] Ховер-отклик островов: базовый / неоновый / волновой
+   Режим выбирается раскомментированием нужного пресета в MonoContrastISL.theme.css */
+@keyframes mc-hover-wave {
+  0%   { background-position: -150% 0; }
+  100% { background-position: 250% 0; }
+}
+
+nav[class*="guilds_"],
+div[class*="sidebarList_"],
+section[class*="panels_"],
+div[class*="subtitleContainer_"],
+main[class*="chatContent_"],
+aside[class*="membersWrap_"],
+aside[class*="aside_"],
+div[class*="chatLayerWrapper_"] > div[class*="container_"]:not([class*="chatTarget_"]),
+div[class*="page_"] > main > section[role="navigation"],
+div[class*="peopleColumn_"],
+div[class*="nowPlayingColumn_"],
+div[class*="homeWrapper_"] > section[role="navigation"],
+div[class*="homeWrapper_"] > div[class*="container_"],
+div[class*="homeWrapper_"] > div[class*="scroller_"],
+div[class*="page_"] > div[class*="container_"] > section[class*="headerBar_"],
+div[class*="page_"] > div[class*="container_"] > div[class*="scroller_"],
+div[class*="page_"] > section[class*="container_"] > div[class*="container_"],
+div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"] {
+  transition: border-color var(--fx-hover-speed, 0.2s) ease, box-shadow var(--fx-hover-speed, 0.2s) ease;
+}
+
+nav[class*="guilds_"]:hover,
+div[class*="sidebarList_"]:hover,
+section[class*="panels_"]:hover,
+div[class*="subtitleContainer_"]:hover,
+main[class*="chatContent_"]:hover,
+aside[class*="membersWrap_"]:hover,
+aside[class*="aside_"]:hover,
+div[class*="chatLayerWrapper_"] > div[class*="container_"]:not([class*="chatTarget_"]):hover,
+div[class*="page_"] > main > section[role="navigation"]:hover,
+div[class*="peopleColumn_"]:hover,
+div[class*="nowPlayingColumn_"]:hover,
+div[class*="homeWrapper_"] > section[role="navigation"]:hover,
+div[class*="homeWrapper_"] > div[class*="container_"]:hover,
+div[class*="homeWrapper_"] > div[class*="scroller_"]:hover,
+div[class*="page_"] > div[class*="container_"] > section[class*="headerBar_"]:hover,
+div[class*="page_"] > div[class*="container_"] > div[class*="scroller_"]:hover,
+div[class*="page_"] > section[class*="container_"] > div[class*="container_"]:hover,
+div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"]:hover {
+  border-color: var(--fx-hover-border, var(--border-color)) !important;
+  box-shadow: var(--fx-hover-glow, inset 0 0 14px rgb(255, 255, 255)) !important;
+  background-image: var(--fx-hover-bg-image, none) !important;
+  background-size: var(--fx-hover-bg-size, auto) !important;
+  animation: var(--fx-hover-anim, none) !important;
+}
+
+li[class*="messageListItem_"]:hover {
+  background: var(--fx-hover-msg-bg, rgba(255, 255, 255, 0.04)) !important;
+  box-shadow: var(--fx-hover-msg-shadow, none);
+  border-radius: var(--fx-hover-msg-radius, 6px);
+}

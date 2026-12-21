@@ -1,0 +1,75 @@
+@import url("https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&family=Tektur:wght@400;600&display=swap");
+
+/* [8.10] Ретро-экран и стили: CRT / 8-bit / 16-bit / 32-bit / Консоль / Код (IDE)
+   Режим выбирается раскомментированием нужного пресета в MonoContrastISL.theme.css */
+:root,
+.theme-dark,
+.theme-midnight,
+.theme-light,
+.visual-refresh {
+  --font-primary: var(--fx-8-10-font, var(--hc-font-main));
+  --font-display: var(--fx-8-10-font, var(--hc-font-display));
+  --font-headline: var(--fx-8-10-font, var(--hc-font-display));
+}
+
+nav[class*="guilds_"],
+div[class*="sidebarList_"],
+section[class*="panels_"],
+div[class*="subtitleContainer_"],
+main[class*="chatContent_"],
+aside[class*="membersWrap_"],
+aside[class*="aside_"]:not([class*="custom-profile-theme"]):not([class*="custom-theme-background"]),
+div[class*="chatLayerWrapper_"] > div[class*="container_"]:not([class*="chatTarget_"]),
+div[class*="page_"] > main > section[role="navigation"],
+div[class*="peopleColumn_"],
+div[class*="nowPlayingColumn_"],
+div[class*="homeWrapper_"] > section[role="navigation"],
+div[class*="homeWrapper_"] > div[class*="container_"],
+div[class*="homeWrapper_"] > div[class*="scroller_"],
+div[class*="page_"] > div[class*="container_"] > section[class*="headerBar_"],
+div[class*="page_"] > div[class*="container_"] > div[class*="scroller_"],
+div[class*="page_"] > section[class*="container_"] > div[class*="container_"],
+div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"] {
+  border-radius: var(--fx-8-10-radius, var(--panel-radius)) !important;
+  border: var(--fx-8-10-border, var(--border-width) solid var(--border-color)) !important;
+  box-shadow: var(--fx-8-10-shadow, none) !important;
+  font-family: var(--fx-8-10-font, var(--hc-font-main));
+}
+
+div[data-mana-component="modal"],
+div[role="menu"][class*="menu_"],
+div[class*="user-profile-popout"],
+div[class*="accountPopout_"] {
+  border-radius: var(--fx-8-10-modal-radius, var(--overlay-radius)) !important;
+  border: var(--fx-8-10-border, var(--border-width) solid var(--overlay-border-color)) !important;
+  box-shadow: var(--fx-8-10-shadow, none) !important;
+  font-family: var(--fx-8-10-font, var(--hc-font-main));
+}
+
+div[class*="channelTextArea_"] div[class*="scrollableContainer_"]:focus-within {
+  border-color: var(--fx-8-10-input-focus, var(--chat-input-border)) !important;
+  box-shadow: var(--fx-8-10-input-shadow, none) !important;
+}
+
+img, canvas {
+  image-rendering: var(--fx-8-10-img-render, auto);
+}
+
+#app-mount::after {
+  z-index: var(--fx-crt-z, 9999) !important;
+  background: var(
+    --fx-8-10-overlay,
+    repeating-linear-gradient(
+      0deg,
+      var(--fx-scanline-color, rgba(255, 255, 255, 0.03)) 0px,
+      var(--fx-scanline-color, rgba(255, 255, 255, 0.03)) 1px,
+      transparent 1px,
+      transparent var(--fx-scanline-gap, 3px)
+    ),
+    radial-gradient(
+      circle at center,
+      transparent var(--fx-vignette-start, 58%),
+      var(--fx-vignette-color, rgba(0, 0, 0, 0.45)) 100%
+    )
+  ) !important;
+}
