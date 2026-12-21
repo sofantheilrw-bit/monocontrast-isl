@@ -2,7 +2,7 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 1.0.5
+ * @version 1.0.6
  */
 
 /* =========================================================
@@ -68,7 +68,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.5";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.6";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -378,6 +378,14 @@ div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*=
   height: auto !important;
   flex: 0 0 auto !important;
 }
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="tabBar_"] {
+  padding: 6px 24px 0 24px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  min-height: 44px !important;
+  align-items: center !important;
+  gap: 16px !important;
+}
 
 div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="pageBody_"],
 div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="scroller_"] {
@@ -482,10 +490,12 @@ div[class*="topControls_"] div[class*="subtitleContainer_"] {
   max-width: 100% !important;
 }
 
-/* Скругление окна голосового канала / стрима */
+/* Скругление окна голосового канала / стрима + зазор до чата */
 div[class*="callContainer_"] {
   border-radius: var(--panel-radius) !important;
   overflow: hidden !important;
+  box-sizing: border-box !important;
+  margin-bottom: var(--panel-gap) !important;
 }
 
 /* Чат внутри голосового канала (защита от выезда поля ввода за рамку) */
