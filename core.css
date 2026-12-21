@@ -2,7 +2,7 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 1.0.1
+ * @version 1.0.2
  */
 
 /* =========================================================
@@ -567,6 +567,7 @@ div[data-mana-component="layer-modal"],
 div[data-mana-component="modal"],
 div[role="menu"][class*="menu_"],
 div[class*="orbWalletContainer_"],
+div[id^="popout_"] div[class*="picker_"][role="dialog"],
 div[class*="profileContentOuter_"]:not([class*="custom-profile-theme"]):not([class*="custom-theme-background"]),
 aside[class*="editingPanel_"],
 div[class*="accountPopout_"],
@@ -590,6 +591,7 @@ aside[class*="aside_"]:not([class*="custom-profile-theme"]):not([class*="custom-
 /* Единая рамка, плотный фон и скругление (без тяжёлого backdrop-filter) */
 div[data-mana-component="modal"],
 div[class*="orbWalletContainer_"],
+div[id^="popout_"] div[class*="picker_"][role="dialog"],
 aside[class*="editingPanel_"],
 div[class*="accountPopout_"],
 div[class*="modalRoot_"],
