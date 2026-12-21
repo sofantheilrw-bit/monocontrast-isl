@@ -61,15 +61,15 @@ div[class*="accountPopout_"] {
   font-family: var(--fx-8-10-font, var(--hc-font-main));
 }
 
-/* Звуковая панель: плотный фон и синхронная рамка панели категорий */
+/* Звуковая панель: единая цельная рамка */
 div[id^="popout_"] div[class*="picker_"][role="dialog"] {
   background: var(--overlay-bg) !important;
-  overflow: visible !important;
+  overflow: hidden !important;
 }
 div[id^="popout_"] div[class*="categoryList_"] {
-  border-radius: var(--fx-8-10-modal-radius, var(--fx-8-10-radius, var(--overlay-radius))) 0 0 var(--fx-8-10-modal-radius, var(--fx-8-10-radius, var(--overlay-radius))) !important;
-  border: var(--fx-8-10-border-width, var(--border-width)) solid var(--fx-8-10-border-color, var(--overlay-border-color)) !important;
-  border-right: none !important;
+  border: none !important;
+  border-right: 1px solid var(--border-subtle-color) !important;
+  border-radius: 0 !important;
 }
 
 div[class*="channelTextArea_"] div[class*="scrollableContainer_"]:focus-within {
