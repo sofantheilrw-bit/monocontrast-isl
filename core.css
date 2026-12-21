@@ -2,7 +2,7 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 1.0.3
+ * @version 1.0.4
  */
 
 /* =========================================================
@@ -68,7 +68,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.3";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.4";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -390,11 +390,12 @@ div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] {
   gap: var(--panel-gap) !important;
 }
 
-/* Звуковая панель: ровный фон и внутренние отступы */
+/* Звуковая панель: ровный фон, отступы и изоляция отрисовки */
 div[id^="popout_"] div[class*="picker_"][role="dialog"] {
   background: var(--overlay-bg) !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
+  contain: layout style;
 }
 
 
@@ -475,7 +476,6 @@ div[class*="topControls_"] div[class*="subtitleContainer_"] {
 }
 
 /* Скругление окна голосового канала / стрима */
-div[class*="wrapper_"]:has(> div[class*="callContainer_"]),
 div[class*="callContainer_"] {
   border-radius: var(--panel-radius) !important;
   overflow: hidden !important;
