@@ -2,7 +2,7 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 1.0.7
+ * @version 1.0.8
  */
 
 /* =========================================================
@@ -68,7 +68,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.7";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.8";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -394,21 +394,20 @@ div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*=
   min-height: 0 !important;
 }
 
-/* Звуковая панель: ровный фон и аккуратная стыковка боковой панели категорий */
+/* Звуковая панель: единая цельная рамка без вылезающих углов */
 div[id^="popout_"] div[class*="picker_"][role="dialog"] {
   background: var(--overlay-bg) !important;
   border: var(--border-width) solid var(--overlay-border-color) !important;
   border-radius: var(--overlay-radius) !important;
   box-sizing: border-box !important;
-  overflow: visible !important;
+  overflow: hidden !important;
 }
 div[id^="popout_"] div[class*="categoryList_"] {
   background: var(--panel-bg-alt) !important;
-  border: var(--border-width) solid var(--overlay-border-color) !important;
-  border-right: none !important;
-  border-radius: var(--overlay-radius) 0 0 var(--overlay-radius) !important;
+  border: none !important;
+  border-right: 1px solid var(--border-subtle-color) !important;
+  border-radius: 0 !important;
   box-sizing: border-box !important;
-  overflow: hidden !important;
 }
 
 
