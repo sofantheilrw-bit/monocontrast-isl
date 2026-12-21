@@ -2,7 +2,7 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 0.8.0
+ * @version 1.0.0
  */
 
 /* =========================================================
@@ -67,7 +67,8 @@
   --hc-font-code: "gg mono", "Source Code Pro", Consolas, monospace;                         /* код */
   
   /* --- Совместимость с Nitro --- */
-  --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
+  --nitro-nameplate-opacity: 1;
+  --mc-core-version: "core v1.0.0";         /* видимость именных табличек (nameplates) */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
   /* Белый минимал: */ /* --bg-color: #f2f2f2; --panel-bg: rgba(255,255,255,0.92); --panel-bg-alt: #f4f4f4; --chat-input-bg: #f4f4f4; --settings-bg: #ffffff; --border-color: #111111; --border-subtle-color: rgba(0,0,0,0.2); --hc-text: #111111; --hc-text-muted: #444444; --hc-accent: #000000; --unread-bar-color: #111111; --scrollbar-color: rgba(0,0,0,0.35); --scrollbar-hover-color: rgba(0,0,0,0.55); */
@@ -297,14 +298,12 @@ nav[class*="guilds_"][class*="hidden_"] {
   min-width: 0 !important;
 }
 
-div[class*="base_"][data-fullscreen="true"] > div[class*="content_"],
-div[class*="content_"]:has(> div[class*="sidebar_"][class*="hidden_"]) {
+div[class*="base_"][data-fullscreen="true"] > div[class*="content_"] {
   display: flex !important;
   width: 100% !important;
 }
 
-div[class*="base_"][data-fullscreen="true"] div[class*="page_"],
-div[class*="content_"]:has(> div[class*="sidebar_"][class*="hidden_"]) > div[class*="page_"] {
+div[class*="base_"][data-fullscreen="true"] div[class*="page_"] {
   flex: 1 1 100% !important;
   width: 100% !important;
   max-width: 100% !important;
@@ -329,7 +328,11 @@ div[class*="homeWrapper_"] > div[class*="scroller_"],
 div[class*="page_"] > div[class*="container_"] > section[class*="headerBar_"],
 div[class*="page_"] > div[class*="container_"] > div[class*="scroller_"],
 div[class*="page_"] > section[class*="container_"] > div[class*="container_"],
-div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"] {
+div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"],
+div[class*="page_"] > div[class*="chat_"] > section[class*="header_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="pageBody_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="tabBar_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="scroller_"] {
   background-color: var(--panel-bg) !important;
   border: var(--border-width) solid var(--border-color) !important;
   border-radius: var(--panel-radius) !important;
@@ -363,7 +366,11 @@ aside[class*="aside_"],
 div[class*="peopleColumn_"],
 div[class*="nowPlayingColumn_"],
 div[class*="page_"] > section[class*="container_"] > div[class*="container_"],
-div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"] {
+div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"],
+div[class*="page_"] > div[class*="chat_"] > section[class*="header_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="pageBody_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="tabBar_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="scroller_"] {
   height: 100% !important;
   min-height: 0 !important;
 }
@@ -694,3 +701,20 @@ div[class*="nameplated_"] {
 }
 
 /* Теги кланов оставляем под нативным управлением visibility Discord */
+
+/* =========================================================
+   ВЫВОД ВЕРСИИ ЯДРА (обновляется с GitHub без обновления клиента)
+   ========================================================= */
+div[data-mana-component="layer-modal"] aside[class*="sidebar_"] > div[class*="info_"]::after {
+  content: "\A MonoContrast ISL • " var(--mc-core-version);
+  white-space: pre;
+  color: var(--hc-text-muted);
+  font-size: 11px;
+}
+
+/* Вывод версии ядра в карточке темы BetterDiscord */
+div[class*="bd-addon-card"][id*="MonoContrast"] .bd-description::after {
+  content: " [" var(--mc-core-version) "]";
+  color: var(--hc-text-muted);
+  font-weight: 600;
+}
