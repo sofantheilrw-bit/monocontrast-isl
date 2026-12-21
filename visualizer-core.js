@@ -1,0 +1,903 @@
+/**
+ * @name MonoContrastVisualizer
+ * @author Ⅱ
+ * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
+ * @version 0.5.0
+ */
+
+const PLUGIN_NAME = "MonoContrastVisualizer";
+const THEME_NAME = "MonoContrast ISL";
+
+const DEFAULT_SETTINGS = {
+  source: "desktop",      // "desktop" | "mic"
+  layer: "auto",          // "auto" | "sidebar" | "chat" | "background" | "overlay"
+  shape: "circle",        // "circle" | "bars" | "mirror" | "wave"
+  colorMode: "auto",      // "auto" | "rainbow" | "theme" | "custom"
+  customColor1: "#ff6ac1",
+  customColor2: "#00e5ff",
+  posX: 50,               // позиция по X в % (0..100)
+  posY: 50,               // позиция по Y в % (0..100)
+  angle: 0,               // статичный угол поворота (0..360°)
+  spinSpeed: 0.1,         // авто-вращение для круга (0 = выкл)
+  radius: 90,             // радиус круга / половина ширины линии (px)
+  barCount: 72,           // количество полос
+  maxBarHeight: 65,       // макс. высота полосы / амплитуда (px)
+  barWidth: 3.5,          // толщина полосы / линии (px)
+  sensitivity: 1.3,       // чувствительность
+  smoothing: 0.78,        // плавность
+  opacity: 0.65,          // прозрачность
+  glow: 0,                // свечение (px, 0 = макс. FPS)
+  emblem: "outline"       // "outline" (обводка Ⅱ) | "fill" | "off"
+};
+
+module.exports = class MonoContrastVisualizer {
+  constructor() {
+    this.settings = Object.assign({}, DEFAULT_SETTINGS);
+    this.canvas = null;
+    this.ctx = null;
+    this.hostEl = null;
+    this.audioCtx = null;
+    this.analyser = null;
+    this.stream = null;
+    this.dataArray = null;
+    this.rafId = null;
+    this.mountTimer = null;
+    this.resizeObserver = null;
+    this.rotation = 0;
+    this.running = false;
+    this.dragMode = false;
+    this.dragging = false;
+    this.lastThemeCheck = 0;
+    this.detectedInfo = { theme: false, modeLabel: "По умолчанию", colors: null, isRainbow: false };
+    this._onResize = () => this.resizeCanvas();
+    this._onPointerDown = e => this.handlePointerDown(e);
+    this._onPointerMove = e => this.handlePointerMove(e);
+    this._onPointerUp = () => this.handlePointerUp();
+    this._onKeyDown = e => {
+      if (e.key === "Escape" && this.dragMode) {
+        this.setDragMode(false);
+        BdApi.UI.showToast("Режим перетаскивания выключен", { type: "info", timeout: 2000 });
+      }
+    };
+    this._onContextMenu = e => {
+      if (this.dragMode) {
+        e.preventDefault();
+        this.setDragMode(false);
+        BdApi.UI.showToast("Режим перетаскивания выключен", { type: "info", timeout: 2000 });
+      }
+    };
+  }
+
+  start() {
+    const saved = BdApi.Data.load(PLUGIN_NAME, "settings") || {};
+    delete saved.dragMode;
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, saved);
+    BdApi.Data.save(PLUGIN_NAME, "settings", this.settings);
+    this.dragMode = false;
+    this.running = true;
+    this.applyStyles();
+    this.mountCanvas();
+    this.detectThemeAndEffects(true);
+    this.initAudio();
+
+    this.mountTimer = setInterval(() => {
+      if (!this.running) return;
+      if (!this.canvas || !document.body.contains(this.canvas) || this.resolveTarget().host !== this.hostEl) {
+        this.mountCanvas();
+      }
+      this.detectThemeAndEffects(true);
+    }, 1000);
+  }
+
+  stop() {
+    this.running = false;
+    this.dragMode = false;
+    this.dragging = false;
+    window.removeEventListener("keydown", this._onKeyDown);
+    window.removeEventListener("contextmenu", this._onContextMenu);
+    if (this.mountTimer !== null) {
+      clearInterval(this.mountTimer);
+      this.mountTimer = null;
+    }
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+    this.cleanupAudio();
+    this.removeCanvas();
+    BdApi.DOM.removeStyle(PLUGIN_NAME);
+    window.removeEventListener("resize", this._onResize);
+    window.removeEventListener("pointermove", this._onPointerMove);
+    window.removeEventListener("pointerup", this._onPointerUp);
+  }
+
+  isMonoContrastActive() {
+    try {
+      if (BdApi.Themes && typeof BdApi.Themes.isEnabled === "function") {
+        if (BdApi.Themes.isEnabled(THEME_NAME)) return true;
+      }
+    } catch (_) {}
+    const val = getComputedStyle(document.documentElement).getPropertyValue("--hc-accent").trim();
+    return Boolean(val);
+  }
+
+  extractColorsFromString(str) {
+    if (!str || typeof str !== "string") return [];
+    const matches = str.match(/rgba?\([^)]+\)|#[0-9a-fA-F]{3,8}/g);
+    if (!matches) return [];
+    // Фильтруем чисто прозрачный или почти чёрный фон панели
+    return matches.filter(c => {
+      const low = c.replace(/\s+/g, "").toLowerCase();
+      if (low === "transparent" || low === "rgba(0,0,0,0)") return false;
+      return true;
+    });
+  }
+
+  detectThemeAndEffects(force = false) {
+    const now = Date.now();
+    if (!force && now - this.lastThemeCheck < 1000) return this.detectedInfo;
+    this.lastThemeCheck = now;
+
+    const themeActive = this.isMonoContrastActive();
+    const rootStyle = getComputedStyle(document.documentElement);
+    const getVar = name => rootStyle.getPropertyValue(name).trim();
+    const accent = getVar("--hc-accent") || "#ffffff";
+    const borderVar = getVar("--border-color") || accent;
+    const coreVer = getVar("--mc-core-version").replace(/^["']|["']$/g, "");
+
+    const sampleEl =
+      (this.hostEl && this.hostEl !== document.body ? this.hostEl : null) ||
+      document.querySelector('div[class*="sidebarList_"]') ||
+      document.querySelector('main[class*="chatContent_"]');
+
+    let colors = [borderVar, accent];
+    let modeLabel = themeActive
+      ? `MonoContrast ISL${coreVer ? " (" + coreVer + ")" : ""}`
+      : "Стандарт Discord";
+    let isRainbow = false;
+    let isPixelated = false;
+
+    if (sampleEl) {
+      const cs = getComputedStyle(sampleEl);
+      const anim = cs.animationName || "";
+      const bgImg = cs.backgroundImage || "";
+
+      if (anim.includes("mc-rainbow-border")) {
+        // v0.9.1: читаем кастомные цвета RGB-обводки 8.4 прямо с клиента
+        const customStops = [1, 2, 3, 4, 5, 6]
+          .map(i => getVar(`--fx-rainbow-c${i}`))
+          .filter(Boolean);
+        if (customStops.length >= 2) {
+          colors = customStops;
+          isRainbow = false;
+          modeLabel = "Режим 8.4 (свои цвета --fx-rainbow-c*)";
+        } else {
+          isRainbow = true;
+          modeLabel = "Режим 8.4 (стандартный RGB)";
+        }
+      } else if (anim.includes("mc-shimmer-global") || anim.includes("mc-shimmer-local")) {
+        const varGrad = getVar("--fx-grad-shimmer");
+        const extracted = this.extractColorsFromString(varGrad || bgImg);
+        if (extracted.length >= 2) colors = varGrad ? extracted : extracted.slice(-5);
+        modeLabel = anim.includes("mc-shimmer-global")
+          ? "Режим 8.3b (общая волна)"
+          : "Режим 8.3a (перелив панелей)";
+      } else if (bgImg.includes("linear-gradient") && bgImg.split("linear-gradient").length >= 3) {
+        const varGrad = getVar("--fx-grad-static");
+        const extracted = this.extractColorsFromString(varGrad || bgImg);
+        if (extracted.length >= 2) colors = varGrad ? extracted : extracted.slice(-4);
+        modeLabel = cs.backgroundAttachment && cs.backgroundAttachment.includes("fixed")
+          ? "Режим 8.2b (единый градиент)"
+          : "Режим 8.2a (градиент панелей)";
+      } else {
+        const appBefore = getComputedStyle(document.querySelector("#app-mount") || document.documentElement, "::before");
+        const neonC1 = getVar("--fx-neon-color-1");
+        const neonC2 = getVar("--fx-neon-color-2");
+        const consolePrompt = getVar("--fx-console-prompt");
+        const inputColor = getVar("--fx-input-color");
+        const inputFocus = getVar("--fx-neon-focus-border");
+        const inputBg = getVar("--fx-input-bg");
+        const hoverBorder = getVar("--fx-hover-border");
+        const fx810Active = !!document.getElementById("mc-settings-fx-8-10") || !!getVar("--fx-8-10-font") || !!getVar("--fx-8-10-border");
+        const fx810Font = getVar("--fx-8-10-font");
+        const fx810Border = getVar("--fx-8-10-border");
+        const fx810Render = getVar("--fx-8-10-img-render");
+        const fx810Focus = getVar("--fx-8-10-input-focus");
+
+        if (fx810Active && (fx810Render === "pixelated" || fx810Font.includes("Press Start 2P"))) {
+          colors = [borderVar, accent];
+          isPixelated = true;
+          modeLabel = "Режим 8.10 (8-bit / NES)";
+        } else if (fx810Active && (fx810Border.includes("d8d8ff") || fx810Border.includes("216, 216, 255") || fx810Font.includes("Pixelify"))) {
+          colors = ["#d8d8ff", "#6e6eff"];
+          modeLabel = "Режим 8.10 (16-bit / SNES)";
+        } else if (fx810Active && (fx810Border.includes("7da1c4") || fx810Border.includes("125, 161, 196") || fx810Font.includes("Tektur"))) {
+          colors = ["#7da1c4", "#cfe4ff"];
+          modeLabel = "Режим 8.10 (32-bit / PS1)";
+        } else if (fx810Active && (fx810Focus === "#39ff7a" || fx810Border.includes("57, 255, 122"))) {
+          colors = ["#39ff7a", "#00d26a"];
+          modeLabel = "Режим 8.10 (Консоль / терминал)";
+        } else if (fx810Active && (fx810Focus === "#7aa2f7" || fx810Border.includes("122, 162, 247"))) {
+          colors = ["#7aa2f7", "#bb9af7"];
+          modeLabel = "Режим 8.10 (Редактор кода / IDE)";
+        } else if (consolePrompt && consolePrompt !== "none") {
+          colors = [inputColor || "#39ff7a", inputFocus || "#00d26a"];
+          modeLabel = "Режим 8.5 (Консоль / терминал)";
+        } else if (inputBg === "#0f111a" || getVar("--fx-input-border-left").includes("#7aa2f7")) {
+          colors = [inputFocus || "#7aa2f7", inputColor || "#c0caf5"];
+          modeLabel = "Режим 8.5 (Редактор кода / IDE)";
+        } else if ((appBefore.animationName || "").includes("mc-bg-shift")) {
+          const varGrad = getVar("--fx-bg-grad");
+          const extracted = this.extractColorsFromString(varGrad || appBefore.backgroundImage);
+          if (extracted.length >= 2) colors = extracted;
+          modeLabel = "Режим 8.6 (живой фон)";
+        } else if (neonC1 && neonC2) {
+          colors = [neonC1, neonC2];
+          modeLabel = "Режим 8.5 (кастомный неон)";
+        } else if (hoverBorder) {
+          colors = [hoverBorder, accent];
+          modeLabel = "Режим 8.7 (неон ховер)";
+        } else if (fx810Active) {
+          modeLabel = "Режим 8.10 (CRT)";
+        } else if (cs.borderTopColor && cs.borderTopColor !== borderVar && cs.borderTopColor !== "rgba(0, 0, 0, 0)") {
+          colors = [cs.borderTopColor, accent];
+          if (themeActive) modeLabel = "Режим 8.1 (цвет рамки зоны)";
+        }
+      }
+    }
+
+    // Убираем дубликат фона из первого linear-gradient(var(--panel-bg), var(--panel-bg))
+    if (colors.length > 2 && /^rgba?\(\s*5\s*,\s*5\s*,\s*5/i.test(colors[0])) {
+      colors = colors.slice(2);
+    }
+
+    this.detectedInfo = { theme: themeActive, modeLabel, colors, isRainbow, isPixelated };
+    return this.detectedInfo;
+  }
+
+  resolveLayerMode() {
+    if (this.settings.layer === "auto") {
+      return this.isMonoContrastActive() ? "sidebar" : "overlay";
+    }
+    return this.settings.layer;
+  }
+
+  resolveTarget() {
+    const mode = this.resolveLayerMode();
+    const selectors = {
+      guilds: ['nav[class*="guilds_"]'],
+      sidebar: ['div[class*="sidebarList_"]'],
+      panels: ['section[class*="panels_"]'],
+      header: [
+        'div[class*="subtitleContainer_"]',
+        'div[class*="page_"] > main > section[role="navigation"]',
+        'div[class*="homeWrapper_"] > section[role="navigation"]',
+        'div[class*="page_"] > div[class*="container_"] > section[class*="headerBar_"]'
+      ],
+      chat: ['main[class*="chatContent_"]'],
+      members: ['aside[class*="membersWrap_"]', 'aside[class*="aside_"]']
+    };
+    const list = selectors[mode];
+    if (list) {
+      for (const sel of list) {
+        const el = document.querySelector(sel);
+        if (el) return { mode, host: el, scoped: true };
+      }
+    }
+    return { mode, host: document.body, scoped: false };
+  }
+
+  applyStyles() {
+    BdApi.DOM.removeStyle(PLUGIN_NAME);
+    BdApi.DOM.addStyle(
+      PLUGIN_NAME,
+      `
+      .mc-viz-host {
+        position: relative !important;
+        isolation: isolate !important;
+      }
+      .mc-viz-host > .mc-viz-fg {
+        position: relative;
+        z-index: 1;
+      }
+      .mc-viz-host > :not(#mc-audio-visualizer) {
+        z-index: 1;
+      }
+      #mc-audio-visualizer {
+        pointer-events: none !important;
+        transition: outline 0.15s ease;
+      }
+      #mc-audio-visualizer.mc-viz-drag {
+        pointer-events: auto !important;
+        cursor: grab !important;
+        z-index: 10000 !important;
+        outline: 1.5px dashed rgba(255, 255, 255, 0.45) !important;
+        background: rgba(0, 0, 0, 0.12) !important;
+      }
+      #mc-audio-visualizer.mc-viz-drag:active {
+        cursor: grabbing !important;
+      }
+      `
+    );
+  }
+
+  removeCanvas() {
+    if (this.canvas) {
+      this.canvas.removeEventListener("pointerdown", this._onPointerDown);
+    }
+    if (this._dragBanner && this._dragBanner.parentNode) {
+      this._dragBanner.parentNode.removeChild(this._dragBanner);
+    }
+    this._dragBanner = null;
+    if (this.hostEl) {
+      this.hostEl.classList.remove("mc-viz-host");
+      this.hostEl.querySelectorAll(":scope > .mc-viz-fg").forEach(el => el.classList.remove("mc-viz-fg"));
+    }
+    if (this.canvas && this.canvas.parentNode) {
+      this.canvas.parentNode.removeChild(this.canvas);
+    }
+    this.canvas = null;
+    this.ctx = null;
+    this.hostEl = null;
+  }
+
+  mountCanvas() {
+    const { mode, host, scoped } = this.resolveTarget();
+    if (!host) return;
+
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+
+    this.removeCanvas();
+
+    const canvas = document.createElement("canvas");
+    canvas.id = "mc-audio-visualizer";
+    canvas.style.opacity = String(this.settings.opacity);
+    if (this.dragMode) canvas.classList.add("mc-viz-drag");
+
+    if (scoped) {
+      host.classList.add("mc-viz-host");
+      canvas.style.position = "absolute";
+      canvas.style.top = "0";
+      canvas.style.left = "0";
+      canvas.style.width = "100%";
+      canvas.style.height = "100%";
+      canvas.style.pointerEvents = "none";
+      canvas.style.zIndex = "0";
+      Array.from(host.children).forEach(child => {
+        if (child.id === "mc-audio-visualizer") return;
+        const pos = getComputedStyle(child).position;
+        if (pos === "static") child.classList.add("mc-viz-fg");
+      });
+      host.insertBefore(canvas, host.firstChild);
+    } else {
+      canvas.style.position = "fixed";
+      canvas.style.inset = "0";
+      canvas.style.width = "100vw";
+      canvas.style.height = "100vh";
+      canvas.style.zIndex = mode === "background" ? "0" : "9998";
+      document.body.appendChild(canvas);
+    }
+
+    canvas.addEventListener("pointerdown", this._onPointerDown);
+    window.addEventListener("pointermove", this._onPointerMove);
+    window.addEventListener("pointerup", this._onPointerUp);
+    window.addEventListener("resize", this._onResize);
+    window.addEventListener("keydown", this._onKeyDown);
+    window.addEventListener("contextmenu", this._onContextMenu);
+
+    this.hostEl = host;
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d", { alpha: true });
+    this.resizeCanvas();
+
+    if (scoped && typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(() => this.resizeCanvas());
+      this.resizeObserver.observe(host);
+    }
+  }
+
+  handlePointerDown(e) {
+    if (!this.dragMode || !this.canvas) return;
+    this.dragging = true;
+    this.updatePositionFromEvent(e);
+    e.preventDefault();
+  }
+
+  handlePointerMove(e) {
+    if (!this.dragging || !this.canvas) return;
+    this.updatePositionFromEvent(e);
+  }
+
+  handlePointerUp() {
+    if (!this.dragging) return;
+    this.dragging = false;
+    BdApi.Data.save(PLUGIN_NAME, "settings", this.settings);
+  }
+
+  updatePositionFromEvent(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    this.settings.posX = Math.round(Math.max(0, Math.min(100, x)) * 10) / 10;
+    this.settings.posY = Math.round(Math.max(0, Math.min(100, y)) * 10) / 10;
+  }
+
+  resizeCanvas() {
+    if (!this.canvas || !this.ctx || !this.hostEl) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect =
+      this.hostEl === document.body
+        ? { width: window.innerWidth, height: window.innerHeight }
+        : this.hostEl.getBoundingClientRect();
+
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
+
+    this.canvas.width = Math.floor(w * dpr);
+    this.canvas.height = Math.floor(h * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this._width = w;
+    this._height = h;
+  }
+
+  cleanupAudio() {
+    if (this.stream) {
+      this.stream.getTracks().forEach(t => {
+        try { t.stop(); } catch (_) {}
+      });
+      this.stream = null;
+    }
+    if (this.audioCtx) {
+      try { this.audioCtx.close(); } catch (_) {}
+      this.audioCtx = null;
+    }
+    this.analyser = null;
+    this.dataArray = null;
+  }
+
+  async initAudio() {
+    this.cleanupAudio();
+    if (!this.running) return;
+
+    let stream = null;
+    try {
+      if (this.settings.source === "desktop") {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { mandatory: { chromeMediaSource: "desktop" } },
+          video: {
+            mandatory: {
+              chromeMediaSource: "desktop",
+              minWidth: 1,
+              maxWidth: 1,
+              minHeight: 1,
+              maxHeight: 1,
+              maxFrameRate: 1
+            }
+          }
+        });
+        stream.getVideoTracks().forEach(track => track.stop());
+      } else {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+          video: false
+        });
+      }
+    } catch (_) {
+      BdApi.UI.showToast(
+        this.settings.source === "desktop"
+          ? "Не удалось захватить системный звук. Переключи на «Микрофон / Stereo Mix»."
+          : "Нет доступа к микрофону/аудиоустройству.",
+        { type: "warning", timeout: 5000 }
+      );
+      return;
+    }
+
+    if (!this.running) {
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+
+    if (!stream.getAudioTracks().length) {
+      BdApi.UI.showToast("Аудиодорожка не найдена.", { type: "error" });
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+
+    this.stream = stream;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    this.audioCtx = new AudioCtx();
+    const sourceNode = this.audioCtx.createMediaStreamSource(stream);
+    this.analyser = this.audioCtx.createAnalyser();
+    this.analyser.fftSize = 512;
+    this.analyser.smoothingTimeConstant = this.settings.smoothing;
+    sourceNode.connect(this.analyser);
+
+    this.dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+    this.renderLoop();
+  }
+
+  getColorAt(t, ctx, gradientSpan) {
+    const mode = this.settings.colorMode;
+    const info = this.detectThemeAndEffects(false);
+
+    if (mode === "rainbow" || (mode === "auto" && info.isRainbow)) {
+      return `hsl(${(t * 360) % 360}, 100%, 55%)`;
+    }
+    if (mode === "theme") {
+      return getComputedStyle(document.documentElement).getPropertyValue("--hc-accent").trim() || "#ffffff";
+    }
+    if (mode === "custom") {
+      const grad = ctx.createLinearGradient(-gradientSpan, 0, gradientSpan, 0);
+      grad.addColorStop(0, this.settings.customColor1);
+      grad.addColorStop(1, this.settings.customColor2);
+      return grad;
+    }
+    // auto (из цветов темы / активных режимов 8.1-8.6)
+    const palette = info.colors && info.colors.length ? info.colors : ["#ffffff"];
+    if (palette.length === 1) return palette[0];
+    const grad = ctx.createLinearGradient(-gradientSpan, -gradientSpan * 0.5, gradientSpan, gradientSpan * 0.5);
+    palette.forEach((c, idx) => {
+      grad.addColorStop(idx / Math.max(1, palette.length - 1), c);
+    });
+    return grad;
+  }
+
+  renderLoop() {
+    if (!this.running) return;
+    this.rafId = requestAnimationFrame(() => this.renderLoop());
+    if (!this.ctx || !this.analyser || !this.dataArray) return;
+
+    const ctx = this.ctx;
+    const w = this._width || window.innerWidth;
+    const h = this._height || window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    this.analyser.getByteFrequencyData(this.dataArray);
+
+    const cx = w * (Math.max(0, Math.min(100, Number(this.settings.posX) ?? 50)) / 100);
+    const cy = h * (Math.max(0, Math.min(100, Number(this.settings.posY) ?? 50)) / 100);
+    const radius = Number(this.settings.radius) || 90;
+    const barCount = Math.max(16, Math.min(160, Number(this.settings.barCount) || 72));
+    const maxBarHeight = Number(this.settings.maxBarHeight) || 65;
+    const barWidth = Number(this.settings.barWidth) || 3.5;
+    const sens = Number(this.settings.sensitivity) || 1.3;
+    const glow = Number(this.settings.glow) || 0;
+    const shape = this.settings.shape || "circle";
+
+    const baseAngleRad = ((Number(this.settings.angle) || 0) * Math.PI) / 180;
+    this.rotation += (Number(this.settings.spinSpeed) || 0) * 0.01;
+
+    const usableBins = Math.min(this.dataArray.length, 160);
+    const info = this.detectThemeAndEffects(false);
+    if (this.canvas) {
+      const targetRender = info.isPixelated ? "pixelated" : "auto";
+      if (this.canvas.style.imageRendering !== targetRender) {
+        this.canvas.style.imageRendering = targetRender;
+      }
+    }
+    ctx.imageSmoothingEnabled = !info.isPixelated;
+    const perBarRainbow =
+      this.settings.colorMode === "rainbow" || (this.settings.colorMode === "auto" && info.isRainbow);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(baseAngleRad + (shape === "circle" ? this.rotation : 0));
+    ctx.lineCap = info.isPixelated ? "butt" : "round";
+    ctx.lineWidth = barWidth;
+
+    if (glow > 0) {
+      ctx.shadowBlur = glow;
+      ctx.shadowColor = this.settings.colorMode === "custom" ? this.settings.customColor1 : "#ffffff";
+    } else {
+      ctx.shadowBlur = 0;
+    }
+
+    const sharedStroke = perBarRainbow ? null : this.getColorAt(0, ctx, radius + maxBarHeight);
+
+    if (shape === "circle") {
+      const half = Math.floor(barCount / 2);
+      for (let i = 0; i < barCount; i++) {
+        const mirroredIndex = i < half ? i : barCount - 1 - i;
+        const binIndex = Math.floor((mirroredIndex / Math.max(1, half)) * (usableBins - 1));
+        const raw = this.dataArray[binIndex] / 255;
+        const value = Math.min(1, Math.pow(raw, 1.25) * sens);
+        const barLen = Math.max(3, value * maxBarHeight);
+
+        const a = (i / barCount) * Math.PI * 2 - Math.PI / 2;
+        const cos = Math.cos(a);
+        const sin = Math.sin(a);
+
+        ctx.strokeStyle = perBarRainbow ? this.getColorAt(i / barCount, ctx, radius) : sharedStroke;
+        ctx.beginPath();
+        ctx.moveTo(cos * radius, sin * radius);
+        ctx.lineTo(cos * (radius + barLen), sin * (radius + barLen));
+        ctx.stroke();
+      }
+
+      // Эмблема Ⅱ (отсылка к аватарке автора) внутри кругового эквалайзера
+      if (this.settings.emblem && this.settings.emblem !== "off" && radius >= 30) {
+        ctx.save();
+        ctx.rotate(-(baseAngleRad + this.rotation)); // держим Ⅱ ровно, не переворачивая
+        const emblemStroke = perBarRainbow ? "#ffffff" : (sharedStroke || "#ffffff");
+        const ringR = radius * 0.78;
+        ctx.lineWidth = Math.max(1.2, Math.min(3, radius * 0.02));
+        ctx.strokeStyle = emblemStroke;
+        ctx.fillStyle = emblemStroke;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const fontSize = Math.round(radius * 0.72);
+        ctx.font = `600 ${fontSize}px "Times New Roman", Georgia, serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        if (this.settings.emblem === "outline") {
+          ctx.lineWidth = Math.max(1.2, Math.min(2.6, radius * 0.018));
+          ctx.strokeText("Ⅱ", 0, fontSize * 0.04);
+        } else {
+          ctx.fillText("Ⅱ", 0, fontSize * 0.04);
+        }
+        ctx.restore();
+      }
+    } else if (shape === "bars" || shape === "mirror") {
+      const totalWidth = radius * 2.4;
+      const step = totalWidth / barCount;
+      const startX = -totalWidth / 2 + step / 2;
+      for (let i = 0; i < barCount; i++) {
+        const binIndex = Math.floor((i / Math.max(1, barCount - 1)) * (usableBins - 1));
+        const raw = this.dataArray[binIndex] / 255;
+        const value = Math.min(1, Math.pow(raw, 1.25) * sens);
+        const barLen = Math.max(3, value * maxBarHeight);
+        const x = startX + i * step;
+
+        ctx.strokeStyle = perBarRainbow ? this.getColorAt(i / barCount, ctx, radius) : sharedStroke;
+        ctx.beginPath();
+        if (shape === "bars") {
+          ctx.moveTo(x, maxBarHeight * 0.5);
+          ctx.lineTo(x, maxBarHeight * 0.5 - barLen);
+        } else {
+          ctx.moveTo(x, -barLen * 0.5);
+          ctx.lineTo(x, barLen * 0.5);
+        }
+        ctx.stroke();
+      }
+    } else if (shape === "wave") {
+      const totalWidth = radius * 2.4;
+      const step = totalWidth / Math.max(1, barCount - 1);
+      const startX = -totalWidth / 2;
+      ctx.strokeStyle = perBarRainbow ? this.getColorAt(0.5, ctx, radius) : sharedStroke;
+      ctx.beginPath();
+      for (let i = 0; i < barCount; i++) {
+        const binIndex = Math.floor((i / Math.max(1, barCount - 1)) * (usableBins - 1));
+        const raw = this.dataArray[binIndex] / 255;
+        const value = Math.min(1, Math.pow(raw, 1.2) * sens);
+        const dir = i % 2 === 0 ? -1 : 1;
+        const x = startX + i * step;
+        const y = dir * value * maxBarHeight * 0.6;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  setDragMode(enabled) {
+    this.dragMode = Boolean(enabled);
+    this.dragging = false;
+    if (this.canvas) {
+      this.canvas.classList.toggle("mc-viz-drag", this.dragMode);
+    }
+    if (this._dragBanner && this._dragBanner.parentNode) {
+      this._dragBanner.parentNode.removeChild(this._dragBanner);
+      this._dragBanner = null;
+    }
+    if (this.dragMode) {
+      const banner = document.createElement("div");
+      banner.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10001;display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:rgba(10,10,10,0.92);border:1.5px solid #39ff7a;color:#fff;font-size:13px;font-family:sans-serif;box-shadow:0 4px 18px rgba(0,0,0,0.5);";
+      const txt = document.createElement("span");
+      txt.textContent = "Перетащи визуализатор (Esc / ПКМ — выход)";
+      const done = document.createElement("button");
+      done.textContent = "Готово";
+      done.style.cssText = "padding:4px 10px;border-radius:999px;border:none;background:#39ff7a;color:#000;font-weight:600;cursor:pointer;";
+      done.onclick = () => this.setDragMode(false);
+      banner.appendChild(txt);
+      banner.appendChild(done);
+      document.body.appendChild(banner);
+      this._dragBanner = banner;
+    }
+    if (this._syncDragBtn) this._syncDragBtn();
+  }
+
+  saveSettings(remount = false) {
+    BdApi.Data.save(PLUGIN_NAME, "settings", this.settings);
+    if (this.analyser) {
+      this.analyser.smoothingTimeConstant = this.settings.smoothing;
+    }
+    if (remount) {
+      this.mountCanvas();
+    } else if (this.canvas) {
+      this.canvas.style.opacity = String(this.settings.opacity);
+      this.canvas.classList.toggle("mc-viz-drag", Boolean(this.dragMode));
+    }
+  }
+
+  getSettingsPanel() {
+    const info = this.detectThemeAndEffects(true);
+    const panel = document.createElement("div");
+    panel.style.cssText = "display:flex;flex-direction:column;gap:12px;padding:12px;color:#fff;font-size:14px;";
+
+    const status = document.createElement("div");
+    status.style.cssText = "padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);font-size:12px;color:#d4d4d4;";
+    status.textContent = `Обнаружено: ${info.modeLabel}`;
+    panel.appendChild(status);
+
+    const makeRow = (labelText, controlEl) => {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;";
+      const label = document.createElement("label");
+      label.textContent = labelText;
+      label.style.cssText = "flex:1;color:#d4d4d4;";
+      row.appendChild(label);
+      row.appendChild(controlEl);
+      return row;
+    };
+
+    const makeSelect = (key, options, { reinit = false, remount = false } = {}) => {
+      const sel = document.createElement("select");
+      sel.style.cssText = "background:#101010;color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:6px;padding:4px 8px;";
+      for (const [val, text] of options) {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = text;
+        if (this.settings[key] === val) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      sel.onchange = () => {
+        this.settings[key] = sel.value;
+        this.saveSettings(remount);
+        if (reinit) this.initAudio();
+      };
+      return sel;
+    };
+
+    const makeRange = (key, min, max, step) => {
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "display:flex;align-items:center;gap:8px;";
+
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.min = min;
+      slider.max = max;
+      slider.step = step;
+      slider.value = this.settings[key];
+
+      const numInput = document.createElement("input");
+      numInput.type = "number";
+      numInput.min = min;
+      numInput.max = max;
+      numInput.step = step;
+      numInput.value = this.settings[key];
+      numInput.style.cssText = "width:62px;padding:3px 6px;border-radius:6px;border:1px solid rgba(255,255,255,0.25);background:#101010;color:#fff;font-family:monospace;font-size:13px;text-align:right;";
+
+      const applyVal = (raw, clamp = false) => {
+        let v = parseFloat(String(raw).replace(",", "."));
+        if (Number.isNaN(v)) return;
+        if (clamp) {
+          v = Math.max(min, Math.min(max, v));
+          numInput.value = String(v);
+        }
+        this.settings[key] = v;
+        slider.value = String(Math.max(min, Math.min(max, v)));
+        this.saveSettings(false);
+      };
+
+      slider.oninput = () => {
+        const v = Number(slider.value);
+        this.settings[key] = v;
+        numInput.value = String(v);
+        this.saveSettings(false);
+      };
+
+      numInput.oninput = () => applyVal(numInput.value, false);
+      numInput.onchange = () => applyVal(numInput.value, true);
+      numInput.onkeydown = e => {
+        if (e.key === "Enter") {
+          applyVal(numInput.value, true);
+          numInput.blur();
+        }
+      };
+
+      wrap.appendChild(slider);
+      wrap.appendChild(numInput);
+      return wrap;
+    };
+
+    const makeColor = key => {
+      const input = document.createElement("input");
+      input.type = "color";
+      input.value = this.settings[key];
+      input.style.cssText = "width:42px;height:26px;background:none;border:none;cursor:pointer;";
+      input.oninput = () => {
+        this.settings[key] = input.value;
+        this.saveSettings(false);
+      };
+      return input;
+    };
+
+    const dragBtn = document.createElement("button");
+    this._syncDragBtn = () => {
+      dragBtn.textContent = this.dragMode ? "Выключить перетаскивание" : "Включить перетаскивание мышкой";
+      dragBtn.style.cssText = this.dragMode
+        ? "padding:6px 12px;border-radius:6px;border:1px solid #39ff7a;background:rgba(57,255,122,0.18);color:#fff;cursor:pointer;"
+        : "padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.28);background:#181818;color:#fff;cursor:pointer;";
+    };
+    this._syncDragBtn();
+    dragBtn.onclick = () => this.setDragMode(!this.dragMode);
+    panel.appendChild(makeRow("Перемещение по экрану", dragBtn));
+
+    panel.appendChild(makeRow("Источник звука", makeSelect("source", [
+      ["desktop", "Системный звук (Windows)"],
+      ["mic", "Микрофон / Stereo Mix / VB-Cable"]
+    ], { reinit: true })));
+
+    panel.appendChild(makeRow("Слой размещения", makeSelect("layer", [
+      ["auto", "Авто (панель каналов с MonoContrast ISL)"],
+      ["guilds", "Фон панели серверов"],
+      ["sidebar", "Фон панели каналов / ЛС"],
+      ["panels", "Фон панели управления"],
+      ["header", "Фон шапки канала / страницы"],
+      ["chat", "Фон чата"],
+      ["members", "Фон панели участников / профиля"],
+      ["background", "За всеми островами"],
+      ["overlay", "Поверх всего окна"]
+    ], { remount: true })));
+
+    panel.appendChild(makeRow("Форма", makeSelect("shape", [
+      ["circle", "Круговой (эквалайзер)"],
+      ["bars", "Столбики (линия)"],
+      ["mirror", "Зеркальные полосы"],
+      ["wave", "Волна (линия)"]
+    ])));
+
+    panel.appendChild(makeRow("Эмблема Ⅱ (в круге)", makeSelect("emblem", [
+      ["outline", "Обводка (контур)"],
+      ["fill", "Заливка"],
+      ["off", "Выключена"]
+    ])));
+
+    panel.appendChild(makeRow("Палитра", makeSelect("colorMode", [
+      ["auto", "Авто (под тему и режимы 8.x)"],
+      ["rainbow", "Радуга"],
+      ["theme", "Акцент темы (--hc-accent)"],
+      ["custom", "Свой градиент (ниже)"]
+    ])));
+
+    panel.appendChild(makeRow("Свой цвет 1", makeColor("customColor1")));
+    panel.appendChild(makeRow("Свой цвет 2", makeColor("customColor2")));
+
+    panel.appendChild(makeRow("Позиция X (%)", makeRange("posX", 0, 100, 0.5)));
+    panel.appendChild(makeRow("Позиция Y (%)", makeRange("posY", 0, 100, 0.5)));
+    panel.appendChild(makeRow("Угол поворота (°)", makeRange("angle", 0, 360, 1)));
+    panel.appendChild(makeRow("Авто-вращение (круг)", makeRange("spinSpeed", -1, 1, 0.05)));
+    panel.appendChild(makeRow("Размер / радиус (px)", makeRange("radius", 25, 600, 5)));
+    panel.appendChild(makeRow("Количество полос", makeRange("barCount", 16, 200, 4)));
+    panel.appendChild(makeRow("Высота полос (px)", makeRange("maxBarHeight", 20, 300, 5)));
+    panel.appendChild(makeRow("Толщина (px)", makeRange("barWidth", 1.5, 8, 0.5)));
+    panel.appendChild(makeRow("Чувствительность", makeRange("sensitivity", 0.5, 5.0, 0.05)));
+    panel.appendChild(makeRow("Плавность", makeRange("smoothing", 0.1, 0.95, 0.02)));
+    panel.appendChild(makeRow("Прозрачность", makeRange("opacity", 0.1, 1.0, 0.05)));
+    panel.appendChild(makeRow("Свечение (px, 0 = макс. FPS)", makeRange("glow", 0, 24, 1)));
+
+    return panel;
+  }
+};
