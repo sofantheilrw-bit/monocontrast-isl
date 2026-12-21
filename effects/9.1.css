@@ -1,5 +1,0 @@
-/* [9.1] Выделение текста под цвет акцента темы */
-::selection {
-  background: var(--hc-accent) !important;
-  color: var(--bg-color) !important;
-}

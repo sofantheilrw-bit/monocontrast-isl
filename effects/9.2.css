@@ -1,9 +1,0 @@
-/* [9.2] Ультра-тонкие минималистичные скроллбары */
-::-webkit-scrollbar {
-  width: 5px !important;
-  height: 5px !important;
-}
-::-webkit-scrollbar-thumb {
-  border-radius: 999px !important;
-  background-color: var(--scrollbar-color) !important;
-}
