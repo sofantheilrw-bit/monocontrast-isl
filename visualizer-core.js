@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.9
+ * @version 0.5.10
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -29,7 +29,10 @@ const DEFAULT_SETTINGS = {
   glow: 0,                // свечение (px, 0 = макс. FPS)
   emblem: "outline",      // "outline" (обводка Ⅱ) | "fill" | "off"
   mirrorMode: "half",     // "half" | "full" | "double" | "reverse" | "dual" | "quad" | "kaleidoscope" | "reflected"
-  circleMode: "outward"   // "outward" | "inward" | "both" | "dual" | "solid"
+  circleMode: "outward",  // "outward" | "inward" | "both" | "dual" | "solid"
+  idleMode: "hide",       // "hide" (исчезать в тишине) | "stay" (оставаться всегда)
+  syncSettings: true,     // полная синхронизация с MonoContrastSettings
+  fftSize: 256            // 256 (эконом) | 512 (баланс) | 1024 (детальный)
 };
 
 module.exports = class MonoContrastVisualizer {
@@ -85,14 +88,19 @@ module.exports = class MonoContrastVisualizer {
     this._lastFrameAt = 0;
     this._lastActiveAt = performance.now();
     this._clearedOnIdle = false;
-    this._cachedAccent = getComputedStyle(document.documentElement).getPropertyValue("--hc-accent").trim() || "#ffffff";
+    const refreshCachedTheme = () => {
+      const cs = getComputedStyle(document.documentElement);
+      this._cachedAccent = cs.getPropertyValue("--hc-accent").trim() || "#ffffff";
+      this._cachedFont = cs.getPropertyValue("--fx-8-10-font").trim() || cs.getPropertyValue("--hc-font-display").trim() || '"Times New Roman", Georgia, serif';
+    };
+    refreshCachedTheme();
 
     this.mountTimer = setInterval(() => {
       if (!this.running || document.hidden) return;
       if (!this.canvas || !document.body.contains(this.canvas) || this.resolveTarget().host !== this.hostEl) {
         this.mountCanvas();
       }
-      this._cachedAccent = getComputedStyle(document.documentElement).getPropertyValue("--hc-accent").trim() || "#ffffff";
+      refreshCachedTheme();
       this.detectThemeAndEffects(true);
     }, 2500);
   }
@@ -157,7 +165,14 @@ module.exports = class MonoContrastVisualizer {
 
     const themeActive = this.isMonoContrastActive();
     const rootStyle = getComputedStyle(document.documentElement);
-    const getVar = name => rootStyle.getPropertyValue(name).trim();
+    const pluginCfg = (this.settings.syncSettings && typeof BdApi !== "undefined" && BdApi.Data)
+      ? (BdApi.Data.load("MonoContrastSettings", "settings") || null)
+      : null;
+    const pluginVars = (pluginCfg && pluginCfg.vars) ? pluginCfg.vars : {};
+    const getVar = name => {
+      const live = rootStyle.getPropertyValue(name).trim();
+      return live || (pluginVars[name] ? String(pluginVars[name]).trim() : "");
+    };
     const accent = getVar("--hc-accent") || "#ffffff";
     const borderVar = getVar("--border-color") || accent;
     const coreVer = getVar("--mc-core-version").replace(/^["']|["']$/g, "");
@@ -532,7 +547,8 @@ module.exports = class MonoContrastVisualizer {
     this.audioCtx = new AudioCtx();
     const sourceNode = this.audioCtx.createMediaStreamSource(stream);
     this.analyser = this.audioCtx.createAnalyser();
-    this.analyser.fftSize = 256;
+    const targetFft = [256, 512, 1024].includes(Number(this.settings.fftSize)) ? Number(this.settings.fftSize) : 256;
+    this.analyser.fftSize = targetFft;
     this.analyser.smoothingTimeConstant = this.settings.smoothing;
     sourceNode.connect(this.analyser);
 
@@ -590,23 +606,27 @@ module.exports = class MonoContrastVisualizer {
 
     this.analyser.getByteFrequencyData(this.dataArray);
 
-    // Автопауза в тишине (не перерисовываем пустой кадр 30–144 раза в секунду)
-    let peak = 0;
-    for (let i = 0; i < this.dataArray.length; i++) {
-      if (this.dataArray[i] > peak) peak = this.dataArray[i];
-    }
-    if (peak > 1) {
-      this._lastActiveAt = now;
-      this._clearedOnIdle = false;
-    } else if (now - (this._lastActiveAt || 0) > 800) {
-      if (!this._clearedOnIdle) {
-        const w0 = this._width || window.innerWidth;
-        const h0 = this._height || window.innerHeight;
-        this.ctx.clearRect(0, 0, w0, h0);
-        this._clearedOnIdle = true;
+    // Автопауза в тишине (только если выбрано "hide")
+    if ((this.settings.idleMode || "hide") === "hide") {
+      let peak = 0;
+      for (let i = 0; i < this.dataArray.length; i++) {
+        if (this.dataArray[i] > peak) peak = this.dataArray[i];
       }
-      this._idleTimer = setTimeout(() => this.renderLoop(), 120);
-      return;
+      if (peak > 1) {
+        this._lastActiveAt = now;
+        this._clearedOnIdle = false;
+      } else if (now - (this._lastActiveAt || 0) > 800) {
+        if (!this._clearedOnIdle) {
+          const w0 = this._width || window.innerWidth;
+          const h0 = this._height || window.innerHeight;
+          this.ctx.clearRect(0, 0, w0, h0);
+          this._clearedOnIdle = true;
+        }
+        this._idleTimer = setTimeout(() => this.renderLoop(), 120);
+        return;
+      }
+    } else {
+      this._clearedOnIdle = false;
     }
 
     this.rafId = requestAnimationFrame(() => this.renderLoop());
@@ -762,7 +782,8 @@ module.exports = class MonoContrastVisualizer {
         ctx.stroke();
 
         const fontSize = Math.round(radius * 0.72);
-        ctx.font = `600 ${fontSize}px "Times New Roman", Georgia, serif`;
+        const syncedFont = (this.settings.syncSettings && this._cachedFont) || '"Times New Roman", Georgia, serif';
+        ctx.font = `600 ${fontSize}px ${syncedFont}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         if (this.settings.emblem === "outline") {
@@ -1164,6 +1185,27 @@ module.exports = class MonoContrastVisualizer {
       ["desktop", "Системный звук (Windows)"],
       ["mic", "Микрофон / Stereo Mix / VB-Cable"]
     ], { reinit: true })));
+
+    panel.appendChild(makeRow("В тишине", makeSelect("idleMode", [
+      ["hide", "Исчезать при отсутствии музыки"],
+      ["stay", "Оставаться всегда (больше нагрузка)"]
+    ])));
+
+    panel.appendChild(makeRow("Детализация частот (FFT)", makeSelect("fftSize", [
+      ["256", "256 (эконом CPU)"],
+      ["512", "512 (баланс)"],
+      ["1024", "1024 (макс. детализация)"]
+    ], { reinit: true })));
+
+    const syncToggle = document.createElement("input");
+    syncToggle.type = "checkbox";
+    syncToggle.checked = this.settings.syncSettings !== false;
+    syncToggle.onchange = () => {
+      this.settings.syncSettings = syncToggle.checked;
+      this.saveSettings(false);
+      this.detectThemeAndEffects(true);
+    };
+    panel.appendChild(makeRow("Синхронизация с MonoContrastSettings", syncToggle));
 
     panel.appendChild(makeRow("Слой размещения", makeSelect("layer", [
       ["auto", "Авто (панель каналов с MonoContrast ISL)"],
