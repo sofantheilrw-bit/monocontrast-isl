@@ -2,7 +2,7 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 1.0.1
+ * @version 1.0.6
  */
 
 /* =========================================================
@@ -64,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.14";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.15";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -136,9 +136,12 @@ html.theme-light.visual-refresh {
 }
 
 html.theme-ash,
+html.theme-ash body,
+html.theme-ash #app-mount,
 html .theme-ash,
 html.theme-ash .theme-dark,
 html.theme-ash .theme-darker,
+html.theme-ash .theme-midnight,
 html.theme-ash.visual-refresh {
   --bg-color: #1c1d22;
   --panel-bg: rgba(34, 35, 41, 0.92);
@@ -199,12 +202,23 @@ html.custom-theme-background.theme-light .theme-midnight,
   --border-subtle-color: rgba(0, 0, 0, 0.18);
 }
 
-/* Перекрашиваем внутренние .theme-dark панели (сайдбар, верхнюю полосу Друзья) в светлой теме */
+/* Перекрашиваем внутренние .theme-dark панели (сайдбар, шапку, чат, участников, модалки) в светлой и пепельной темах */
 html.theme-light section[class*="themed_"].theme-dark,
 html.theme-light div[class*="sidebarList_"],
 html.theme-light nav[class*="guilds_"],
 html.theme-light section[class*="panels_"],
-html.theme-light div[data-mana-component="layer-modal"] {
+html.theme-light div[class*="subtitleContainer_"],
+html.theme-light main[class*="chatContent_"],
+html.theme-light aside[class*="membersWrap_"],
+html.theme-light div[data-mana-component="layer-modal"],
+html.theme-ash section[class*="themed_"].theme-dark,
+html.theme-ash div[class*="sidebarList_"],
+html.theme-ash nav[class*="guilds_"],
+html.theme-ash section[class*="panels_"],
+html.theme-ash div[class*="subtitleContainer_"],
+html.theme-ash main[class*="chatContent_"],
+html.theme-ash aside[class*="membersWrap_"],
+html.theme-ash div[data-mana-component="layer-modal"] {
   background-color: var(--panel-bg) !important;
   color: var(--hc-text) !important;
 }
