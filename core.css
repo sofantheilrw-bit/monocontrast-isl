@@ -2,7 +2,7 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 1.0.13
+ * @version 1.0.14
  */
 
 /* =========================================================
@@ -64,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.13";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.14";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -197,6 +197,31 @@ html.custom-theme-background.theme-light .theme-midnight,
   --overlay-bg: rgba(250, 250, 252, 0.94);
   --border-color: rgba(0, 0, 0, 0.38);
   --border-subtle-color: rgba(0, 0, 0, 0.18);
+}
+
+/* Перекрашиваем внутренние .theme-dark панели (сайдбар, верхнюю полосу Друзья) в светлой теме */
+html.theme-light section[class*="themed_"].theme-dark,
+html.theme-light div[class*="sidebarList_"],
+html.theme-light nav[class*="guilds_"],
+html.theme-light section[class*="panels_"],
+html.theme-light div[data-mana-component="layer-modal"] {
+  background-color: var(--panel-bg) !important;
+  color: var(--hc-text) !important;
+}
+
+html.theme-light section[class*="themed_"].theme-dark *,
+html.theme-light div[class*="sidebarList_"] *,
+html.theme-light section[class*="panels_"] *,
+html.theme-light div[data-mana-component="layer-modal"] * {
+  --text-normal: var(--hc-text);
+  --text-default: var(--hc-text);
+  --text-muted: var(--hc-text-muted);
+  --header-primary: var(--hc-text);
+  --header-secondary: var(--hc-text-muted);
+  --interactive-normal: var(--hc-text-muted);
+  --interactive-hover: var(--hc-accent);
+  --interactive-active: var(--hc-accent);
+  --channels-default: var(--hc-text-muted);
 }
 
 html:not(.custom-theme-background),
