@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.11
+ * @version 0.5.12
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -202,6 +202,16 @@ module.exports = class MonoContrastVisualizer {
       : "Стандарт Discord";
     let isRainbow = false;
     let isPixelated = false;
+    let animType = "none";
+    let animSpeed = 0;
+    let animDir = 1;
+    const parseSec = (val, fallback) => {
+      const m = String(val || "").match(/([\d.]+)\s*(ms|s)?/i);
+      if (!m) return fallback;
+      const n = parseFloat(m[1]);
+      if (!Number.isFinite(n) || n <= 0) return fallback;
+      return m[2] && m[2].toLowerCase() === "ms" ? n / 1000 : n;
+    };
 
     if (sampleEl) {
       const cs = getComputedStyle(sampleEl);
@@ -209,6 +219,9 @@ module.exports = class MonoContrastVisualizer {
       const bgImg = cs.backgroundImage || "";
 
       if (anim.includes("mc-rainbow-border")) {
+        animType = "rainbow";
+        animSpeed = parseSec(getVar("--fx-rainbow-speed") || cs.animationDuration, 8);
+        animDir = (getVar("--fx-rainbow-direction") || cs.animationDirection || "").includes("reverse") ? -1 : 1;
         // v0.9.1: читаем кастомные цвета RGB-обводки 8.4 прямо с клиента
         const customStops = [1, 2, 3, 4, 5, 6]
           .map(i => getVar(`--fx-rainbow-c${i}`))
@@ -222,6 +235,9 @@ module.exports = class MonoContrastVisualizer {
           modeLabel = "Режим 8.4 (стандартный RGB)";
         }
       } else if (anim.includes("mc-shimmer-global") || anim.includes("mc-shimmer-local")) {
+        animType = "shimmer";
+        animSpeed = parseSec(getVar("--fx-shimmer-speed") || cs.animationDuration, anim.includes("mc-shimmer-global") ? 8 : 6);
+        animDir = (getVar("--fx-shimmer-direction") || cs.animationDirection || "").includes("reverse") ? -1 : 1;
         const varGrad = getVar("--fx-grad-shimmer");
         const extracted = this.extractColorsFromString(varGrad || bgImg);
         if (extracted.length >= 2) colors = varGrad ? extracted : extracted.slice(-5);
@@ -275,6 +291,8 @@ module.exports = class MonoContrastVisualizer {
           colors = [inputFocus || "#7aa2f7", inputColor || "#c0caf5"];
           modeLabel = "Режим 8.5 (Редактор кода / IDE)";
         } else if ((appBefore.animationName || "").includes("mc-bg-shift")) {
+          animType = "bg";
+          animSpeed = parseSec(getVar("--fx-bg-speed") || appBefore.animationDuration, 22);
           const varGrad = getVar("--fx-bg-grad");
           const extracted = this.extractColorsFromString(varGrad || appBefore.backgroundImage);
           if (extracted.length >= 2) colors = extracted;
@@ -300,7 +318,7 @@ module.exports = class MonoContrastVisualizer {
       colors = colors.slice(2);
     }
 
-    this.detectedInfo = { theme: themeActive, modeLabel, colors, isRainbow, isPixelated };
+    this.detectedInfo = { theme: themeActive, modeLabel, colors, isRainbow, isPixelated, animType, animSpeed, animDir };
     return this.detectedInfo;
   }
 
@@ -587,9 +605,28 @@ module.exports = class MonoContrastVisualizer {
       grad.addColorStop(1, this.settings.customColor2);
       return grad;
     }
-    // auto (из цветов темы / активных режимов 8.1-8.6)
+    // auto (полная синхронизация палитр, градиентов и скорости анимаций 8.1-8.10)
     const palette = info.colors && info.colors.length ? info.colors : ["#ffffff"];
     if (palette.length === 1) return palette[0];
+    if (info.animSpeed > 0) {
+      const phase = ((Date.now() / 1000) / info.animSpeed) * (info.animDir || 1);
+      if (info.animType === "rainbow") {
+        // Плавная смена цвета по кругу синхронно с рамкой 8.4
+        const n = palette.length;
+        const pos = (((phase % 1) + 1) % 1) * n;
+        const i0 = Math.floor(pos) % n;
+        return palette[i0];
+      }
+      // Вращаем градиент в такт с переливом 8.3a/8.3b или живым фоном 8.6
+      const ang = phase * Math.PI * 2;
+      const gx = Math.cos(ang) * gradientSpan;
+      const gy = Math.sin(ang) * gradientSpan;
+      const grad = ctx.createLinearGradient(-gx, -gy, gx, gy);
+      palette.forEach((c, idx) => {
+        grad.addColorStop(idx / Math.max(1, palette.length - 1), c);
+      });
+      return grad;
+    }
     const grad = ctx.createLinearGradient(-gradientSpan, -gradientSpan * 0.5, gradientSpan, gradientSpan * 0.5);
     palette.forEach((c, idx) => {
       grad.addColorStop(idx / Math.max(1, palette.length - 1), c);
