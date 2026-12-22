@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.7
+ * @version 0.5.8
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -630,6 +630,10 @@ module.exports = class MonoContrastVisualizer {
     this.rotation += (Number(this.settings.spinSpeed) || 0) * 0.01;
     const mirrorMode = this.settings.mirrorMode || "half";
     const circleMode = this.settings.circleMode || "outward";
+    const softScale = (raw, power = 1.25) => {
+      const x = Math.pow(raw, power) * sens;
+      return x / (1 + x * 0.25);
+    };
     const isReflectedFloor = mirrorMode === "reflected";
     const getBinIndex = (i, count) => {
       const denom = Math.max(1, count - 1);
@@ -691,7 +695,7 @@ module.exports = class MonoContrastVisualizer {
           const idx = i % barCount;
           const binIndex = getBinIndex(idx, barCount);
           const raw = this.dataArray[binIndex] / 255;
-          const value = Math.tanh(Math.pow(raw, 1.25) * sens * 1.15);
+          const value = softScale(raw, 1.25);
           const r = radius + Math.max(2, value * maxBarHeight);
           const a = (idx / barCount) * Math.PI * 2 - Math.PI / 2;
           const x = Math.cos(a) * r;
@@ -710,7 +714,7 @@ module.exports = class MonoContrastVisualizer {
         for (let i = 0; i < barCount; i++) {
           const binIndex = getBinIndex(i, barCount);
           const raw = this.dataArray[binIndex] / 255;
-          const value = Math.tanh(Math.pow(raw, 1.25) * sens * 1.15);
+          const value = softScale(raw, 1.25);
           const barLen = Math.max(3, value * maxBarHeight);
 
           const a = (i / barCount) * Math.PI * 2 - Math.PI / 2;
@@ -776,7 +780,7 @@ module.exports = class MonoContrastVisualizer {
       for (let i = 0; i < barCount; i++) {
         const binIndex = getBinIndex(i, barCount);
         const raw = this.dataArray[binIndex] / 255;
-        const value = Math.tanh(Math.pow(raw, 1.25) * sens * 1.15);
+        const value = softScale(raw, 1.25);
         const barLen = Math.max(3, value * maxBarHeight);
         const x = startX + i * step;
 
@@ -813,7 +817,7 @@ module.exports = class MonoContrastVisualizer {
       for (let i = 0; i < barCount; i++) {
         const binIndex = getBinIndex(i, barCount);
         const raw = this.dataArray[binIndex] / 255;
-        const value = Math.tanh(Math.pow(raw, 1.25) * sens * 1.15);
+        const value = softScale(raw, 1.25);
         const barLen = Math.max(3, value * maxBarHeight);
         if (barLen >= this._peaks[i]) {
           this._peaks[i] = barLen;
@@ -847,7 +851,7 @@ module.exports = class MonoContrastVisualizer {
       for (let i = 0; i < barCount; i++) {
         const binIndex = getBinIndex(i, barCount);
         const raw = this.dataArray[binIndex] / 255;
-        const value = Math.tanh(Math.pow(raw, 1.25) * sens * 1.15);
+        const value = softScale(raw, 1.25);
         const activeSegs = Math.max(1, Math.round(value * maxSegs));
         const x = startX + i * step - segW / 2;
         ctx.fillStyle = perBarRainbow ? `hsl(${((i / barCount) * 360) % 360}, 100%, 55%)` : sharedStroke;
@@ -864,7 +868,7 @@ module.exports = class MonoContrastVisualizer {
       for (let i = 0; i < barCount; i++) {
         const binIndex = getBinIndex(i, barCount);
         const raw = this.dataArray[binIndex] / 255;
-        const value = Math.tanh(Math.pow(raw, 1.2) * sens * 1.15);
+        const value = softScale(raw, 1.2);
         const dir = i % 2 === 0 ? -1 : 1;
         const x = startX + i * step;
         const y = dir * value * maxBarHeight * 0.6;
@@ -885,7 +889,7 @@ module.exports = class MonoContrastVisualizer {
       ctx.beginPath();
       for (let i = 0; i < len; i++) {
         const norm = (this.timeData[i] - 128) / 128;
-        const amp = Math.tanh(norm * sens * 1.6);
+        const ampX = norm * sens * 1.35; const amp = ampX / (1 + Math.abs(ampX) * 0.3);
         const x = startX + i * step;
         const y = amp * maxBarHeight * 0.65;
         if (i === 0) ctx.moveTo(x, y);
@@ -923,7 +927,7 @@ module.exports = class MonoContrastVisualizer {
       for (let i = 0; i < barCount; i++) {
         const binIndex = getBinIndex(i, barCount);
         const raw = this.dataArray[binIndex] / 255;
-        const value = Math.tanh(Math.pow(raw, 1.25) * sens * 1.15);
+        const value = softScale(raw, 1.25);
         const x = startX + i * step;
         const y = baseY - Math.max(2, value * maxBarHeight);
         ctx.lineTo(x, y);
@@ -939,7 +943,7 @@ module.exports = class MonoContrastVisualizer {
       for (let i = 0; i < barCount; i++) {
         const binIndex = getBinIndex(i, barCount);
         const raw = this.dataArray[binIndex] / 255;
-        const value = Math.tanh(Math.pow(raw, 1.25) * sens * 1.15);
+        const value = softScale(raw, 1.25);
         const x = startX + i * step;
         const y = baseY - Math.max(2, value * maxBarHeight);
         if (i === 0) ctx.moveTo(x, y);
@@ -952,7 +956,7 @@ module.exports = class MonoContrastVisualizer {
         const end = Math.min(usableBins, to);
         const n = Math.max(1, end - from);
         for (let i = from; i < end; i++) sum += this.dataArray[i];
-        return Math.tanh((sum / n / 255) * sens * 1.35);
+        return softScale(sum / n / 255, 1.0);
       };
       const bass = bandAvg(0, Math.floor(usableBins * 0.14));
       const mid = bandAvg(Math.floor(usableBins * 0.14), Math.floor(usableBins * 0.45));
@@ -982,7 +986,7 @@ module.exports = class MonoContrastVisualizer {
         for (let i = 0; i < count; i++) {
           const binIndex = Math.floor((i / Math.max(1, count - 1)) * (usableBins - 1));
           const raw = this.dataArray[binIndex] / 255;
-          const value = Math.tanh(Math.pow(raw, 1.25) * sens * 1.15);
+          const value = softScale(raw, 1.25);
           const barLen = Math.max(4, value * maxBarHeight);
           const offset = (i / Math.max(1, count)) * (sector * 0.45);
           ctx.strokeStyle = perBarRainbow ? `hsl(${((f * 360) / folds + i * 6) % 360}, 100%, 55%)` : stroke;
