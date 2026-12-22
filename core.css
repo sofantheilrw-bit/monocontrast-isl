@@ -64,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.16";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.17";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -184,6 +184,7 @@ html.custom-theme-background body,
 html.custom-theme-background #app-mount,
 html.custom-theme-background .theme-dark,
 html.custom-theme-background .theme-darker,
+html.custom-theme-background .theme-ash,
 html.custom-theme-background .theme-midnight,
 .custom-theme-background {
   --bg-color: transparent;
@@ -199,7 +200,10 @@ html.custom-theme-background .theme-midnight,
 html.custom-theme-background.theme-light,
 html.custom-theme-background.theme-light body,
 html.custom-theme-background.theme-light #app-mount,
+html.custom-theme-background.theme-light .theme-light,
 html.custom-theme-background.theme-light .theme-dark,
+html.custom-theme-background.theme-light .theme-darker,
+html.custom-theme-background.theme-light .theme-ash,
 html.custom-theme-background.theme-light .theme-midnight,
 .custom-theme-background.theme-light {
   --panel-bg: rgba(255, 255, 255, 0.28);
@@ -874,14 +878,44 @@ div[class*="nameplated_"] {
 
 /* Теги кланов оставляем под нативным управлением visibility Discord */
 
-/* Правая панель предпросмотра клиентской темы Nitro */
+/* Правая панель предпросмотра клиентской темы Nitro (всегда читаемая тёмная карточка) */
 div[data-app-right-panel="true"][class*="themeEditor_"] {
   margin: var(--panel-gap) var(--panel-gap) var(--panel-gap) 0 !important;
   border: var(--border-width) solid var(--border-color) !important;
   border-radius: var(--panel-radius) !important;
-  background: var(--panel-bg) !important;
+  background: rgba(20, 21, 27, 0.94) !important;
+  color: #f2f3f5 !important;
+  --panel-bg: rgba(20, 21, 27, 0.94);
+  --panel-bg-alt: rgba(34, 36, 46, 0.96);
+  --overlay-bg: rgba(28, 30, 38, 0.98);
+  --text-normal: #f2f3f5;
+  --text-default: #f2f3f5;
+  --text-muted: #b5bac1;
+  --header-primary: #ffffff;
+  --header-secondary: #c9cdd4;
+  --interactive-normal: #d4d7dc;
+  --interactive-hover: #ffffff;
+  --interactive-active: #ffffff;
+  --hc-text: #f2f3f5;
+  --hc-text-muted: #b5bac1;
   overflow: hidden !important;
   box-sizing: border-box !important;
+}
+
+div[data-app-right-panel="true"][class*="themeEditor_"] h1,
+div[data-app-right-panel="true"][class*="themeEditor_"] h2,
+div[data-app-right-panel="true"][class*="themeEditor_"] h3,
+div[data-app-right-panel="true"][class*="themeEditor_"] p,
+div[data-app-right-panel="true"][class*="themeEditor_"] span,
+div[data-app-right-panel="true"][class*="themeEditor_"] label {
+  color: #f2f3f5 !important;
+}
+
+div[data-app-right-panel="true"][class*="themeEditor_"] [class*="upsell_"],
+div[data-app-right-panel="true"][class*="themeEditor_"] [class*="card_"] {
+  background: rgba(34, 36, 46, 0.96) !important;
+  color: #f2f3f5 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
 
 /* Пропускаем нативный градиент клиентских тем Nitro под островами */
