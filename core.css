@@ -2,16 +2,13 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 1.0.11
+ * @version 1.0.13
  */
 
 /* =========================================================
    0. ПУЛЬТ УПРАВЛЕНИЯ ТЕМОЙ — правь только здесь
    ========================================================= */
-:root,
-.theme-dark,
-.theme-midnight,
-.visual-refresh {
+:root {
   /* --- Фон окна и PNG --- */
   --bg-color: rgb(0, 0, 0);
   --bg-image: none;                     /* пример: url("https://ссылка/bg.png") */
@@ -67,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.11";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.13";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -140,6 +137,8 @@ html.theme-light.visual-refresh {
 
 html.theme-ash,
 html .theme-ash,
+html.theme-ash .theme-dark,
+html.theme-ash .theme-darker,
 html.theme-ash.visual-refresh {
   --bg-color: #1c1d22;
   --panel-bg: rgba(34, 35, 41, 0.92);
