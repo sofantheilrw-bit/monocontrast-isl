@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.6
+ * @version 0.5.7
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -28,7 +28,7 @@ const DEFAULT_SETTINGS = {
   opacity: 0.65,          // прозрачность
   glow: 0,                // свечение (px, 0 = макс. FPS)
   emblem: "outline",      // "outline" (обводка Ⅱ) | "fill" | "off"
-  mirrorMode: "half",     // "half" (отзеркалить половину) | "full" | "double" (басы в центре) | "reverse"
+  mirrorMode: "half",     // "half" | "full" | "double" | "reverse" | "quad" | "kaleidoscope" | "reflected"
   circleMode: "outward"   // "outward" | "inward" | "both" | "dual" | "solid"
 };
 
@@ -630,13 +630,21 @@ module.exports = class MonoContrastVisualizer {
     this.rotation += (Number(this.settings.spinSpeed) || 0) * 0.01;
     const mirrorMode = this.settings.mirrorMode || "half";
     const circleMode = this.settings.circleMode || "outward";
+    const isReflectedFloor = mirrorMode === "reflected";
     const getBinIndex = (i, count) => {
       const denom = Math.max(1, count - 1);
-      if (mirrorMode === "full") {
+      if (mirrorMode === "full" || mirrorMode === "reflected") {
         return Math.floor((i / denom) * (usableBins - 1));
       }
       if (mirrorMode === "reverse") {
         return Math.floor(((count - 1 - i) / denom) * (usableBins - 1));
+      }
+      if (mirrorMode === "quad" || mirrorMode === "kaleidoscope") {
+        const sectors = mirrorMode === "quad" ? 4 : 6;
+        const sectorSize = Math.max(1, count / sectors);
+        const pos = i % sectorSize;
+        const folded = pos <= sectorSize / 2 ? pos : sectorSize - pos;
+        return Math.floor((folded / Math.max(1, sectorSize / 2)) * (usableBins - 1));
       }
       const half = Math.floor(count / 2);
       if (mirrorMode === "double") {
@@ -662,7 +670,7 @@ module.exports = class MonoContrastVisualizer {
 
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(baseAngleRad + ((shape === "circle" || shape === "lissajous") ? this.rotation : 0));
+    ctx.rotate(baseAngleRad + ((shape === "circle" || shape === "kaleido-ring") ? this.rotation : 0));
     ctx.lineCap = info.isPixelated ? "butt" : "round";
     ctx.lineWidth = barWidth;
 
@@ -777,6 +785,16 @@ module.exports = class MonoContrastVisualizer {
         if (shape === "bars") {
           ctx.moveTo(x, maxBarHeight * 0.5);
           ctx.lineTo(x, maxBarHeight * 0.5 - barLen);
+          if (isReflectedFloor) {
+            ctx.stroke();
+            ctx.globalAlpha = 0.35;
+            ctx.beginPath();
+            ctx.moveTo(x, maxBarHeight * 0.5 + 2);
+            ctx.lineTo(x, maxBarHeight * 0.5 + 2 + barLen * 0.55);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            continue;
+          }
         } else {
           ctx.moveTo(x, -barLen * 0.5);
           ctx.lineTo(x, barLen * 0.5);
@@ -874,25 +892,26 @@ module.exports = class MonoContrastVisualizer {
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
-    } else if (shape === "lissajous") {
-      if (!this.timeData || this.timeData.length !== this.analyser.fftSize) {
-        this.timeData = new Uint8Array(this.analyser.fftSize);
+    } else if (shape === "barcode") {
+      const totalWidth = radius * 2.4;
+      const step = totalWidth / barCount;
+      const startX = -totalWidth / 2 + step / 2;
+      const h = maxBarHeight * 0.9;
+      for (let i = 0; i < barCount; i++) {
+        const binIndex = getBinIndex(i, barCount);
+        const raw = this.dataArray[binIndex] / 255;
+        const value = Math.tanh(Math.pow(raw, 1.2) * sens * 1.25);
+        const x = startX + i * step;
+        ctx.strokeStyle = perBarRainbow ? `hsl(${((i / barCount) * 360) % 360}, 100%, 55%)` : sharedStroke;
+        ctx.lineWidth = Math.max(0.8, step * (0.12 + value * 0.72));
+        ctx.globalAlpha = 0.2 + value * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(x, -h / 2);
+        ctx.lineTo(x, h / 2);
+        ctx.stroke();
       }
-      this.analyser.getByteTimeDomainData(this.timeData);
-      const len = this.timeData.length;
-      const lag = Math.max(4, Math.floor(len / 8));
-      const scale = radius * 0.95;
-      ctx.strokeStyle = perBarRainbow ? `hsl(${(this.rotation * 140) % 360}, 100%, 55%)` : sharedStroke;
-      ctx.beginPath();
-      for (let i = 0; i < len - lag; i++) {
-        const nx = (this.timeData[i] - 128) / 128;
-        const ny = (this.timeData[i + lag] - 128) / 128;
-        const x = Math.tanh(nx * sens * 1.8) * scale;
-        const y = Math.tanh(ny * sens * 1.8) * scale;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = barWidth;
     } else if (shape === "spectrum") {
       const totalWidth = radius * 2.4;
       const step = totalWidth / Math.max(1, barCount - 1);
@@ -953,49 +972,31 @@ module.exports = class MonoContrastVisualizer {
         ctx.stroke();
       });
       ctx.globalAlpha = 1;
-    } else if (shape === "vu-arc") {
-      let sum = 0;
-      for (let i = 0; i < usableBins; i++) sum += this.dataArray[i];
-      const level = Math.tanh((sum / Math.max(1, usableBins) / 255) * sens * 1.9);
-      const startA = Math.PI * 0.85;
-      const endA = Math.PI * 2.15;
-      const span = endA - startA;
-      const stroke = perBarRainbow ? `hsl(${(120 - level * 120 + 360) % 360}, 100%, 55%)` : sharedStroke;
-      ctx.strokeStyle = stroke;
-      ctx.globalAlpha = 0.25;
-      ctx.lineWidth = Math.max(2, barWidth * 0.9);
-      ctx.beginPath();
-      ctx.arc(0, radius * 0.2, radius, startA, endA);
-      ctx.stroke();
-      // Активная дуга уровня
-      ctx.globalAlpha = 0.9;
-      ctx.beginPath();
-      ctx.arc(0, radius * 0.2, radius, startA, startA + span * level);
-      ctx.stroke();
-      // Риски шкалы
-      ctx.globalAlpha = 0.65;
-      ctx.lineWidth = Math.max(1, barWidth * 0.45);
-      for (let t = 0; t <= 12; t++) {
-        const a = startA + (t / 12) * span;
-        const r1 = radius * 0.84;
-        const r2 = radius * (t % 3 === 0 ? 0.98 : 0.92);
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * r1, radius * 0.2 + Math.sin(a) * r1);
-        ctx.lineTo(Math.cos(a) * r2, radius * 0.2 + Math.sin(a) * r2);
-        ctx.stroke();
+    } else if (shape === "kaleido-ring") {
+      const folds = mirrorMode === "quad" ? 4 : (mirrorMode === "kaleidoscope" ? 6 : 8);
+      const count = Math.max(8, Math.floor(barCount / folds));
+      const stroke = perBarRainbow ? `hsl(${(this.rotation * 120) % 360}, 100%, 55%)` : sharedStroke;
+      for (let f = 0; f < folds; f++) {
+        const baseA = (f / folds) * Math.PI * 2;
+        const sector = (Math.PI * 2) / folds;
+        for (let i = 0; i < count; i++) {
+          const binIndex = Math.floor((i / Math.max(1, count - 1)) * (usableBins - 1));
+          const raw = this.dataArray[binIndex] / 255;
+          const value = Math.tanh(Math.pow(raw, 1.25) * sens * 1.15);
+          const barLen = Math.max(4, value * maxBarHeight);
+          const offset = (i / Math.max(1, count)) * (sector * 0.45);
+          ctx.strokeStyle = perBarRainbow ? `hsl(${((f * 360) / folds + i * 6) % 360}, 100%, 55%)` : stroke;
+          for (const dir of [-1, 1]) {
+            const a = baseA + dir * offset;
+            const c = Math.cos(a);
+            const s = Math.sin(a);
+            ctx.beginPath();
+            ctx.moveTo(c * radius * 0.55, s * radius * 0.55);
+            ctx.lineTo(c * (radius * 0.55 + barLen), s * (radius * 0.55 + barLen));
+            ctx.stroke();
+          }
+        }
       }
-      // Стрелка
-      const needleA = startA + span * level;
-      ctx.globalAlpha = 1;
-      ctx.lineWidth = Math.max(1.5, barWidth * 0.65);
-      ctx.beginPath();
-      ctx.moveTo(0, radius * 0.2);
-      ctx.lineTo(Math.cos(needleA) * radius * 0.88, radius * 0.2 + Math.sin(needleA) * radius * 0.88);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.fillStyle = stroke;
-      ctx.arc(0, radius * 0.2, Math.max(3, barWidth * 1.1), 0, Math.PI * 2);
-      ctx.fill();
     }
 
     ctx.restore();
@@ -1178,12 +1179,12 @@ module.exports = class MonoContrastVisualizer {
       ["mirror", "Зеркальные полосы"],
       ["peak-bars", "Столбики с пиками (Peak Hold)"],
       ["led", "Сегментные столбики (LED)"],
+      ["barcode", "Штрих-код (Barcode)"],
       ["wave", "Волна (линия)"],
       ["oscilloscope", "Осциллограф"],
-      ["lissajous", "Лиссажу (X-Y осциллограф)"],
       ["spectrum", "Спектр (с заливкой)"],
       ["ring-pulse", "Пульсирующие кольца (бас/средние/высокие)"],
-      ["vu-arc", "Аналоговый VU-метр (стрелка)"]
+      ["kaleido-ring", "Калейдоскоп (лучи)"]
     ])));
 
     panel.appendChild(makeRow("Режим круга", makeSelect("circleMode", [
@@ -1195,10 +1196,13 @@ module.exports = class MonoContrastVisualizer {
     ])));
 
     panel.appendChild(makeRow("Зеркальность (полосы/круг)", makeSelect("mirrorMode", [
-      ["half", "Половина → зеркалить"],
-      ["full", "Полный спектр (без зеркала)"],
-      ["double", "Басы в центре (от середины)"],
-      ["reverse", "Обратный порядок"]
+      ["half", "Горизонтальная (половина → зеркало)"],
+      ["full", "Без зеркала (полный спектр)"],
+      ["double", "От центра к краям (басы в центре)"],
+      ["reverse", "Обратный порядок"],
+      ["quad", "Квадро (4 зеркальных сектора)"],
+      ["kaleidoscope", "Калейдоскоп (6 секторов)"],
+      ["reflected", "Отражение пола (вверх + вниз)"]
     ])));
 
     panel.appendChild(makeRow("Эмблема Ⅱ (в круге)", makeSelect("emblem", [
