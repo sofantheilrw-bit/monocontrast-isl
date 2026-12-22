@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.16 
+ * @version 1.0.0
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -27,7 +27,9 @@ const DEFAULT_SETTINGS = {
   smoothing: 0.78,        // плавность
   opacity: 0.65,          // прозрачность
   glow: 0,                // свечение (px, 0 = макс. FPS)
-  emblem: "outline",      // "outline" (обводка Ⅱ) | "fill" | "off"
+  emblem: "outline",      // "outline" | "fill" | "text" | "image" | "off"
+  emblemText: "Ⅱ",        // свой текст для эмблемы
+  emblemImage: "",        // dataURL круглого изображения (обрезается автоматически)
   mirrorMode: "half",     // "half" | "full" | "double" | "reverse" | "dual" | "quad" | "kaleidoscope" | "reflected"
   circleMode: "outward",  // "outward" | "inward" | "both" | "dual" | "solid"
   idleMode: "hide",       // "hide" (исчезать в тишине) | "stay" (оставаться всегда)
@@ -41,6 +43,8 @@ module.exports = class MonoContrastVisualizer {
     this.canvas = null;
     this.ctx = null;
     this.hostEl = null;
+    this._emblemImg = null;
+    this._emblemImgSrc = "";
     this.audioCtx = null;
     this.analyser = null;
     this.stream = null;
@@ -852,12 +856,35 @@ module.exports = class MonoContrastVisualizer {
         if (!perBarRainbow) ctx.stroke();
       }
 
-      // Эмблема Ⅱ (отсылка к аватарке автора) внутри кругового эквалайзера
+      // Эмблема внутри кругового эквалайзера (Ⅱ / свой текст / авто-круглое изображение)
       if (this.settings.emblem && this.settings.emblem !== "off" && radius >= 30) {
         ctx.save();
-        ctx.rotate(-(baseAngleRad + this.rotation)); // держим Ⅱ ровно, не переворачивая
+        ctx.rotate(-(baseAngleRad + this.rotation)); // держим ровно, не переворачивая
         const emblemStroke = perBarRainbow ? "#ffffff" : (sharedStroke || "#ffffff");
         const ringR = radius * 0.78;
+
+        if (this.settings.emblem === "image" && this.settings.emblemImage) {
+          if (this._emblemImgSrc !== this.settings.emblemImage) {
+            this._emblemImgSrc = this.settings.emblemImage;
+            const img = new Image();
+            img.onload = () => { this._emblemImg = img; };
+            img.src = this.settings.emblemImage;
+          }
+          if (this._emblemImg && this._emblemImg.complete && this._emblemImg.naturalWidth > 0) {
+            const img = this._emblemImg;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+            ctx.clip();
+            // Автоматический center-crop (cover) в идеальный круг
+            const scale = Math.max((ringR * 2) / img.naturalWidth, (ringR * 2) / img.naturalHeight);
+            const dw = img.naturalWidth * scale;
+            const dh = img.naturalHeight * scale;
+            ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+            ctx.restore();
+          }
+        }
+
         ctx.lineWidth = Math.max(1.2, Math.min(3, radius * 0.02));
         ctx.strokeStyle = emblemStroke;
         ctx.fillStyle = emblemStroke;
@@ -865,16 +892,20 @@ module.exports = class MonoContrastVisualizer {
         ctx.arc(0, 0, ringR, 0, Math.PI * 2);
         ctx.stroke();
 
-        const fontSize = Math.round(radius * 0.72);
-        const syncedFont = (this.settings.syncSettings && this._cachedFont) || '"Times New Roman", Georgia, serif';
-        ctx.font = `600 ${fontSize}px ${syncedFont}`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        if (this.settings.emblem === "outline") {
-          ctx.lineWidth = Math.max(1.2, Math.min(2.6, radius * 0.018));
-          ctx.strokeText("Ⅱ", 0, fontSize * 0.04);
-        } else {
-          ctx.fillText("Ⅱ", 0, fontSize * 0.04);
+        if (this.settings.emblem === "outline" || this.settings.emblem === "fill" || this.settings.emblem === "text") {
+          const label = this.settings.emblem === "text" ? (String(this.settings.emblemText || "").trim() || "Ⅱ") : "Ⅱ";
+          const charScale = label.length > 2 ? Math.max(0.32, 0.72 / (label.length * 0.5)) : 0.72;
+          const fontSize = Math.round(radius * charScale);
+          const syncedFont = (this.settings.syncSettings && this._cachedFont) || '"Times New Roman", Georgia, serif';
+          ctx.font = `600 ${fontSize}px ${syncedFont}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          if (this.settings.emblem === "outline") {
+            ctx.lineWidth = Math.max(1.2, Math.min(2.6, radius * 0.018));
+            ctx.strokeText(label, 0, fontSize * 0.04);
+          } else {
+            ctx.fillText(label, 0, fontSize * 0.04);
+          }
         }
         ctx.restore();
       }
@@ -1367,11 +1398,85 @@ module.exports = class MonoContrastVisualizer {
       ["reflected", "Отражение пола (вверх + вниз)"]
     ])));
 
-    panel.appendChild(makeRow("Эмблема Ⅱ (в круге)", makeSelect("emblem", [
+    const emblemSelect = makeSelect("emblem", [
       ["outline", "Обводка (контур)"],
       ["fill", "Заливка"],
+      ["text", "Свой текст"],
+      ["image", "Своё изображение (круглое)"],
       ["off", "Выключена"]
-    ])));
+    ]);
+    panel.appendChild(makeRow("Эмблема (в круге)", emblemSelect));
+
+    const emblemTextInput = document.createElement("input");
+    emblemTextInput.type = "text";
+    emblemTextInput.maxLength = 12;
+    emblemTextInput.placeholder = "Например: Ⅱ или ник";
+    emblemTextInput.value = this.settings.emblemText || "Ⅱ";
+    emblemTextInput.style.cssText = "width:160px;background:#101010;color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:6px;padding:4px 8px;";
+    emblemTextInput.oninput = () => {
+      this.settings.emblemText = emblemTextInput.value;
+      this.saveSettings(false);
+    };
+    const emblemTextRow = makeRow("Текст эмблемы", emblemTextInput);
+    panel.appendChild(emblemTextRow);
+
+    const imgWrap = document.createElement("div");
+    imgWrap.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = "image/*";
+    fileInput.style.cssText = "max-width:190px;color:#d4d4d4;font-size:11px;";
+    fileInput.onchange = () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const tmp = new Image();
+        tmp.onload = () => {
+          // Ужимаем до 256x256, чтобы не раздувать конфиг BetterDiscord
+          const maxSide = 256;
+          const s = Math.min(1, maxSide / Math.max(tmp.naturalWidth, tmp.naturalHeight));
+          const cw = Math.max(1, Math.round(tmp.naturalWidth * s));
+          const ch = Math.max(1, Math.round(tmp.naturalHeight * s));
+          const off = document.createElement("canvas");
+          off.width = cw;
+          off.height = ch;
+          off.getContext("2d").drawImage(tmp, 0, 0, cw, ch);
+          this.settings.emblemImage = off.toDataURL("image/png");
+          this._emblemImg = null;
+          this._emblemImgSrc = "";
+          this.saveSettings(false);
+          BdApi.UI.showToast("Изображение загружено (обрежется в круг автоматически)", { type: "success", timeout: 2500 });
+        };
+        tmp.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    const clearImgBtn = document.createElement("button");
+    clearImgBtn.textContent = "Убрать";
+    clearImgBtn.style.cssText = "padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.25);background:#1b1b1b;color:#fff;cursor:pointer;font-size:11px;";
+    clearImgBtn.onclick = () => {
+      this.settings.emblemImage = "";
+      this._emblemImg = null;
+      this._emblemImgSrc = "";
+      fileInput.value = "";
+      this.saveSettings(false);
+    };
+    imgWrap.appendChild(fileInput);
+    imgWrap.appendChild(clearImgBtn);
+    const emblemImgRow = makeRow("Изображение (авто-круг)", imgWrap);
+    panel.appendChild(emblemImgRow);
+
+    const syncEmblemRows = () => {
+      emblemTextRow.style.display = this.settings.emblem === "text" ? "flex" : "none";
+      emblemImgRow.style.display = this.settings.emblem === "image" ? "flex" : "none";
+    };
+    syncEmblemRows();
+    const prevEmblemChange = emblemSelect.onchange;
+    emblemSelect.onchange = e => {
+      if (prevEmblemChange) prevEmblemChange(e);
+      syncEmblemRows();
+    };
 
     panel.appendChild(makeRow("Палитра", makeSelect("colorMode", [
       ["auto", "Авто (под тему и режимы 8.x)"],
