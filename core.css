@@ -2,7 +2,7 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 1.0.9
+ * @version 1.0.11
  */
 
 /* =========================================================
@@ -67,7 +67,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.9";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.11";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -113,8 +113,13 @@
    1. СЛОЙ ФОНА ПОД ВСЕМ ОКНОМ (поддержка PNG)
    ========================================================= */
 /* --- Авто-пресеты под системную тему Discord --- */
-.theme-light,
-.theme-light.visual-refresh {
+html.theme-light,
+html .theme-light,
+html.theme-light .theme-dark,
+html.theme-light .theme-midnight,
+html.theme-light .theme-darker,
+html.theme-light .theme-ash,
+html.theme-light.visual-refresh {
   --bg-color: #f2f2f2;
   --panel-bg: rgba(255, 255, 255, 0.92);
   --panel-bg-alt: #f4f4f4;
@@ -133,8 +138,9 @@
   --scrollbar-hover-color: rgba(0, 0, 0, 0.55);
 }
 
-.theme-ash,
-.theme-ash.visual-refresh {
+html.theme-ash,
+html .theme-ash,
+html.theme-ash.visual-refresh {
   --bg-color: #1c1d22;
   --panel-bg: rgba(34, 35, 41, 0.92);
   --panel-bg-alt: #2b2d35;
@@ -163,6 +169,11 @@
 
 /* --- Авто-адаптация под клиентские темы Nitro (градиенты Discord) --- */
 html.custom-theme-background,
+html.custom-theme-background body,
+html.custom-theme-background #app-mount,
+html.custom-theme-background .theme-dark,
+html.custom-theme-background .theme-darker,
+html.custom-theme-background .theme-midnight,
 .custom-theme-background {
   --bg-color: transparent;
   --panel-bg: rgba(0, 0, 0, 0.22);
@@ -175,6 +186,10 @@ html.custom-theme-background,
 }
 
 html.custom-theme-background.theme-light,
+html.custom-theme-background.theme-light body,
+html.custom-theme-background.theme-light #app-mount,
+html.custom-theme-background.theme-light .theme-dark,
+html.custom-theme-background.theme-light .theme-midnight,
 .custom-theme-background.theme-light {
   --panel-bg: rgba(255, 255, 255, 0.28);
   --panel-bg-alt: rgba(255, 255, 255, 0.38);
@@ -225,7 +240,7 @@ div[class*="appAsidePanelWrapper_"] {
 /* Прозрачность только для основного рабочего слоя (не трогает настройки, Nitro и бейджи) */
 div[class*="notAppAsidePanel_"],
 div[class*="app_"],
-div[class*="bg_"],
+html:not(.custom-theme-background) div[class*="bg_"],
 div[class*="layers_"],
 div[class*="baseLayer_"],
 div[class*="baseLayer_"] > div[class*="container_"],
