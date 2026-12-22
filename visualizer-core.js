@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.8
+ * @version 0.5.9
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -28,7 +28,7 @@ const DEFAULT_SETTINGS = {
   opacity: 0.65,          // прозрачность
   glow: 0,                // свечение (px, 0 = макс. FPS)
   emblem: "outline",      // "outline" (обводка Ⅱ) | "fill" | "off"
-  mirrorMode: "half",     // "half" | "full" | "double" | "reverse" | "quad" | "kaleidoscope" | "reflected"
+  mirrorMode: "half",     // "half" | "full" | "double" | "reverse" | "dual" | "quad" | "kaleidoscope" | "reflected"
   circleMode: "outward"   // "outward" | "inward" | "both" | "dual" | "solid"
 };
 
@@ -643,8 +643,8 @@ module.exports = class MonoContrastVisualizer {
       if (mirrorMode === "reverse") {
         return Math.floor(((count - 1 - i) / denom) * (usableBins - 1));
       }
-      if (mirrorMode === "quad" || mirrorMode === "kaleidoscope") {
-        const sectors = mirrorMode === "quad" ? 4 : 6;
+      if (mirrorMode === "dual" || mirrorMode === "quad" || mirrorMode === "kaleidoscope") {
+        const sectors = mirrorMode === "dual" ? 2 : (mirrorMode === "quad" ? 4 : 6);
         const sectorSize = Math.max(1, count / sectors);
         const pos = i % sectorSize;
         const folded = pos <= sectorSize / 2 ? pos : sectorSize - pos;
@@ -977,7 +977,7 @@ module.exports = class MonoContrastVisualizer {
       });
       ctx.globalAlpha = 1;
     } else if (shape === "kaleido-ring") {
-      const folds = mirrorMode === "quad" ? 4 : (mirrorMode === "kaleidoscope" ? 6 : 8);
+      const folds = mirrorMode === "dual" ? 2 : (mirrorMode === "quad" ? 4 : (mirrorMode === "kaleidoscope" ? 6 : 8));
       const count = Math.max(8, Math.floor(barCount / folds));
       const stroke = perBarRainbow ? `hsl(${(this.rotation * 120) % 360}, 100%, 55%)` : sharedStroke;
       for (let f = 0; f < folds; f++) {
@@ -1204,6 +1204,7 @@ module.exports = class MonoContrastVisualizer {
       ["full", "Без зеркала (полный спектр)"],
       ["double", "От центра к краям (басы в центре)"],
       ["reverse", "Обратный порядок"],
+      ["dual", "Двойной (2 зеркальных сектора)"],
       ["quad", "Квадро (4 зеркальных сектора)"],
       ["kaleidoscope", "Калейдоскоп (6 секторов)"],
       ["reflected", "Отражение пола (вверх + вниз)"]
