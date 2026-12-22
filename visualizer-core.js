@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.10
+ * @version 0.5.11
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -169,9 +169,23 @@ module.exports = class MonoContrastVisualizer {
       ? (BdApi.Data.load("MonoContrastSettings", "settings") || null)
       : null;
     const pluginVars = (pluginCfg && pluginCfg.vars) ? pluginCfg.vars : {};
+    const pluginEnabled = (pluginCfg && pluginCfg.enabled) ? pluginCfg.enabled : {};
+    const isEffectAllowed = name => {
+      if (!name.startsWith("--fx-")) return true;
+      if (name.startsWith("--fx-8-10-")) return Boolean(pluginEnabled["8.10"] || document.getElementById("mc-settings-fx-8-10"));
+      if (name.startsWith("--fx-rainbow-")) return Boolean(pluginEnabled["8.4"] || document.getElementById("mc-settings-fx-8-4"));
+      if (name.startsWith("--fx-grad-shimmer")) return Boolean(pluginEnabled["8.3a"] || pluginEnabled["8.3b"]);
+      if (name.startsWith("--fx-grad-static")) return Boolean(pluginEnabled["8.2a"] || pluginEnabled["8.2b"]);
+      if (name.startsWith("--fx-neon-") || name.startsWith("--fx-console-") || name.startsWith("--fx-input-")) return Boolean(pluginEnabled["8.5"] || document.getElementById("mc-settings-fx-8-5"));
+      if (name.startsWith("--fx-hover-")) return Boolean(pluginEnabled["8.7"] || document.getElementById("mc-settings-fx-8-7"));
+      if (name.startsWith("--fx-bg-")) return Boolean(pluginEnabled["8.6"] || document.getElementById("mc-settings-fx-8-6"));
+      return false;
+    };
     const getVar = name => {
       const live = rootStyle.getPropertyValue(name).trim();
-      return live || (pluginVars[name] ? String(pluginVars[name]).trim() : "");
+      if (live) return live;
+      if (!isEffectAllowed(name)) return "";
+      return pluginVars[name] ? String(pluginVars[name]).trim() : "";
     };
     const accent = getVar("--hc-accent") || "#ffffff";
     const borderVar = getVar("--border-color") || accent;
@@ -236,7 +250,7 @@ module.exports = class MonoContrastVisualizer {
         const fx810Font = getVar("--fx-8-10-font");
         const fx810Render = getVar("--fx-8-10-img-render");
         const fx810Focus = getVar("--fx-8-10-input-focus");
-        const fx810Active = !!document.getElementById("mc-settings-fx-8-10") || !!fx810Font || !!fx810Border;
+        const fx810Active = Boolean(pluginEnabled["8.10"] || document.getElementById("mc-settings-fx-8-10"));
 
         if (fx810Active && (fx810Render === "pixelated" || fx810Font.includes("Press Start 2P"))) {
           colors = [fx810BorderColor || borderVar, (fx810ShadowColor && fx810ShadowColor !== "#000000") ? fx810ShadowColor : accent];
