@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.14 
+ * @version 0.5.15 
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -307,6 +307,19 @@ module.exports = class MonoContrastVisualizer {
         } else if (fx810Active) {
           if (fx810BorderColor) colors = [fx810BorderColor, accent];
           modeLabel = "Режим 8.10 (CRT)";
+        } else if (document.documentElement.classList.contains("custom-theme-background")) {
+          const nitroGrad = getVar("--custom-theme-background")
+            || getComputedStyle(document.querySelector('div[class*="bg_"]') || document.documentElement).backgroundImage
+            || "";
+          const extracted = this.extractColorsFromString(nitroGrad);
+          if (extracted.length >= 2) {
+            colors = extracted.slice(0, 4);
+            animType = "bg";
+            animSpeed = 0;
+          } else {
+            colors = [getVar("--border-color") || accent, accent];
+          }
+          modeLabel = "Nitro тема (адаптация)";
         } else if (cs.borderTopColor && cs.borderTopColor !== borderVar && cs.borderTopColor !== "rgba(0, 0, 0, 0)") {
           colors = [cs.borderTopColor, accent];
           if (themeActive) modeLabel = "Режим 8.1 (цвет рамки зоны)";
@@ -598,7 +611,7 @@ module.exports = class MonoContrastVisualizer {
       return `hsl(${(t * 360) % 360}, 100%, 55%)`;
     }
     if (mode === "theme") {
-      return this._cachedAccent || "#ffffff";
+      return this._cachedAccent || (document.documentElement.classList.contains("theme-light") ? "#111111" : "#ffffff");
     }
     if (mode === "custom") {
       const grad = ctx.createLinearGradient(-gradientSpan, 0, gradientSpan, 0);
