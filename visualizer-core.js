@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.13 
+ * @version 0.5.14 
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -195,6 +195,7 @@ module.exports = class MonoContrastVisualizer {
       (this.hostEl && this.hostEl !== document.body ? this.hostEl : null) ||
       document.querySelector('div[class*="sidebarList_"]') ||
       document.querySelector('main[class*="chatContent_"]');
+    this._sampleEl = sampleEl;
 
     let colors = [borderVar, accent];
     let modeLabel = themeActive
@@ -611,7 +612,14 @@ module.exports = class MonoContrastVisualizer {
     if (info.animSpeed > 0) {
       const phase = ((Date.now() / 1000) / info.animSpeed) * (info.animDir || 1);
       if (info.animType === "rainbow") {
-        // Плавная смена цвета по кругу синхронно с рамкой 8.4
+        // Только в RGB-режиме 8.4: берём точный живой интерполированный цвет прямо с рамки
+        const el = this._sampleEl;
+        if (el && el.isConnected) {
+          const bs = getComputedStyle(el).boxShadow || "";
+          const m = bs.match(/rgba?\([^)]+\)/);
+          if (m) return m[0];
+        }
+        // Запасной вариант: плавный расчёт фазы по палитре
         const n = palette.length;
         const pos = (((phase % 1) + 1) % 1) * n;
         const i0 = Math.floor(pos) % n;
