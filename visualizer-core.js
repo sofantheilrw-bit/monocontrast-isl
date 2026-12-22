@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.12
+ * @version 0.5.13 
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -782,6 +782,10 @@ module.exports = class MonoContrastVisualizer {
         ctx.strokeStyle = stroke;
         ctx.stroke();
       } else {
+        if (!perBarRainbow) {
+          ctx.strokeStyle = sharedStroke;
+          ctx.beginPath();
+        }
         for (let i = 0; i < barCount; i++) {
           const binIndex = getBinIndex(i, barCount);
           const raw = this.dataArray[binIndex] / 255;
@@ -792,8 +796,10 @@ module.exports = class MonoContrastVisualizer {
           const cos = Math.cos(a);
           const sin = Math.sin(a);
 
-          ctx.strokeStyle = perBarRainbow ? `hsl(${((i / barCount) * 360) % 360}, 100%, 55%)` : sharedStroke;
-          ctx.beginPath();
+          if (perBarRainbow) {
+            ctx.strokeStyle = `hsl(${((i / barCount) * 360) % 360}, 100%, 55%)`;
+            ctx.beginPath();
+          }
           if (circleMode === "inward") {
             const innerR = Math.max(8, radius - barLen * 0.7);
             ctx.moveTo(cos * radius, sin * radius);
@@ -815,8 +821,9 @@ module.exports = class MonoContrastVisualizer {
             ctx.moveTo(cos * radius, sin * radius);
             ctx.lineTo(cos * (radius + barLen), sin * (radius + barLen));
           }
-          ctx.stroke();
+          if (perBarRainbow) ctx.stroke();
         }
+        if (!perBarRainbow) ctx.stroke();
       }
 
       // Эмблема Ⅱ (отсылка к аватарке автора) внутри кругового эквалайзера
@@ -849,6 +856,11 @@ module.exports = class MonoContrastVisualizer {
       const totalWidth = radius * 2.4;
       const step = totalWidth / barCount;
       const startX = -totalWidth / 2 + step / 2;
+      const baseY = maxBarHeight * 0.5;
+      if (!perBarRainbow) {
+        ctx.strokeStyle = sharedStroke;
+        ctx.beginPath();
+      }
       for (let i = 0; i < barCount; i++) {
         const binIndex = getBinIndex(i, barCount);
         const raw = this.dataArray[binIndex] / 255;
@@ -856,17 +868,19 @@ module.exports = class MonoContrastVisualizer {
         const barLen = Math.max(3, value * maxBarHeight);
         const x = startX + i * step;
 
-        ctx.strokeStyle = perBarRainbow ? `hsl(${((i / barCount) * 360) % 360}, 100%, 55%)` : sharedStroke;
-        ctx.beginPath();
+        if (perBarRainbow) {
+          ctx.strokeStyle = `hsl(${((i / barCount) * 360) % 360}, 100%, 55%)`;
+          ctx.beginPath();
+        }
         if (shape === "bars") {
-          ctx.moveTo(x, maxBarHeight * 0.5);
-          ctx.lineTo(x, maxBarHeight * 0.5 - barLen);
-          if (isReflectedFloor) {
+          ctx.moveTo(x, baseY);
+          ctx.lineTo(x, baseY - barLen);
+          if (isReflectedFloor && perBarRainbow) {
             ctx.stroke();
             ctx.globalAlpha = 0.35;
             ctx.beginPath();
-            ctx.moveTo(x, maxBarHeight * 0.5 + 2);
-            ctx.lineTo(x, maxBarHeight * 0.5 + 2 + barLen * 0.55);
+            ctx.moveTo(x, baseY + 2);
+            ctx.lineTo(x, baseY + 2 + barLen * 0.55);
             ctx.stroke();
             ctx.globalAlpha = 1;
             continue;
@@ -875,7 +889,24 @@ module.exports = class MonoContrastVisualizer {
           ctx.moveTo(x, -barLen * 0.5);
           ctx.lineTo(x, barLen * 0.5);
         }
+        if (perBarRainbow) ctx.stroke();
+      }
+      if (!perBarRainbow) {
         ctx.stroke();
+        if (shape === "bars" && isReflectedFloor) {
+          ctx.globalAlpha = 0.35;
+          ctx.beginPath();
+          for (let i = 0; i < barCount; i++) {
+            const binIndex = getBinIndex(i, barCount);
+            const raw = this.dataArray[binIndex] / 255;
+            const barLen = Math.max(3, softScale(raw, 1.25) * maxBarHeight);
+            const x = startX + i * step;
+            ctx.moveTo(x, baseY + 2);
+            ctx.lineTo(x, baseY + 2 + barLen * 0.55);
+          }
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
       }
     } else if (shape === "peak-bars") {
       if (!this._peaks || this._peaks.length !== barCount) {
@@ -1052,6 +1083,10 @@ module.exports = class MonoContrastVisualizer {
       const folds = mirrorMode === "dual" ? 2 : (mirrorMode === "quad" ? 4 : (mirrorMode === "kaleidoscope" ? 6 : 8));
       const count = Math.max(8, Math.floor(barCount / folds));
       const stroke = perBarRainbow ? `hsl(${(this.rotation * 120) % 360}, 100%, 55%)` : sharedStroke;
+      if (!perBarRainbow) {
+        ctx.strokeStyle = stroke;
+        ctx.beginPath();
+      }
       for (let f = 0; f < folds; f++) {
         const baseA = (f / folds) * Math.PI * 2;
         const sector = (Math.PI * 2) / folds;
@@ -1061,18 +1096,21 @@ module.exports = class MonoContrastVisualizer {
           const value = softScale(raw, 1.25);
           const barLen = Math.max(4, value * maxBarHeight);
           const offset = (i / Math.max(1, count)) * (sector * 0.45);
-          ctx.strokeStyle = perBarRainbow ? `hsl(${((f * 360) / folds + i * 6) % 360}, 100%, 55%)` : stroke;
+          if (perBarRainbow) {
+            ctx.strokeStyle = `hsl(${((f * 360) / folds + i * 6) % 360}, 100%, 55%)`;
+            ctx.beginPath();
+          }
           for (const dir of [-1, 1]) {
             const a = baseA + dir * offset;
             const c = Math.cos(a);
             const s = Math.sin(a);
-            ctx.beginPath();
             ctx.moveTo(c * radius * 0.55, s * radius * 0.55);
             ctx.lineTo(c * (radius * 0.55 + barLen), s * (radius * 0.55 + barLen));
-            ctx.stroke();
           }
+          if (perBarRainbow) ctx.stroke();
         }
       }
+      if (!perBarRainbow) ctx.stroke();
     }
 
     ctx.restore();
