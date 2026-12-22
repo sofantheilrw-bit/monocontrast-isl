@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.15 
+ * @version 0.5.16 
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -347,7 +347,12 @@ module.exports = class MonoContrastVisualizer {
     const mode = this.resolveLayerMode();
     const selectors = {
       guilds: ['nav[class*="guilds_"]'],
-      sidebar: ['div[class*="sidebarList_"]'],
+      sidebar: [
+        'div[class*="sidebarList_"]',
+        'div[class*="sidebar_"] > div[class*="container_"]',
+        'div[class*="sidebar_"] > nav',
+        'div[class*="sidebar_"]'
+      ],
       panels: ['section[class*="panels_"]'],
       header: [
         'div[class*="subtitleContainer_"]',
