@@ -64,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.15";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.16";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -142,7 +142,11 @@ html .theme-ash,
 html.theme-ash .theme-dark,
 html.theme-ash .theme-darker,
 html.theme-ash .theme-midnight,
-html.theme-ash.visual-refresh {
+html.theme-ash.visual-refresh,
+html.theme-dark:not(.theme-darker):not(.theme-midnight):not(.theme-light):not(.custom-theme-background),
+html.theme-dark:not(.theme-darker):not(.theme-midnight):not(.theme-light):not(.custom-theme-background) body,
+html.theme-dark:not(.theme-darker):not(.theme-midnight):not(.theme-light):not(.custom-theme-background) #app-mount,
+html.theme-dark:not(.theme-darker):not(.theme-midnight):not(.theme-light):not(.custom-theme-background) .theme-dark {
   --bg-color: #1c1d22;
   --panel-bg: rgba(34, 35, 41, 0.92);
   --panel-bg-alt: #2b2d35;
@@ -155,6 +159,11 @@ html.theme-ash.visual-refresh {
   --hc-accent: #ffffff;
 }
 
+/* Перебиваем встроенный --panel-bg: var(--neutral-69) у Discord на .theme-dark в Darker / Midnight */
+html.theme-darker:not(.theme-light):not(.custom-theme-background),
+html.theme-darker:not(.theme-light):not(.custom-theme-background) .theme-dark,
+html.theme-midnight:not(.theme-light):not(.custom-theme-background),
+html.theme-midnight:not(.theme-light):not(.custom-theme-background) .theme-dark,
 .theme-midnight,
 .theme-midnight.visual-refresh {
   --bg-color: #000000;
