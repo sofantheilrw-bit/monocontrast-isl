@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 0.5.2
+ * @version 0.5.3
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -80,13 +80,19 @@ module.exports = class MonoContrastVisualizer {
     this.detectThemeAndEffects(true);
     this.initAudio();
 
+    this._lastFrameAt = 0;
+    this._lastActiveAt = performance.now();
+    this._clearedOnIdle = false;
+    this._cachedAccent = getComputedStyle(document.documentElement).getPropertyValue("--hc-accent").trim() || "#ffffff";
+
     this.mountTimer = setInterval(() => {
-      if (!this.running) return;
+      if (!this.running || document.hidden) return;
       if (!this.canvas || !document.body.contains(this.canvas) || this.resolveTarget().host !== this.hostEl) {
         this.mountCanvas();
       }
+      this._cachedAccent = getComputedStyle(document.documentElement).getPropertyValue("--hc-accent").trim() || "#ffffff";
       this.detectThemeAndEffects(true);
-    }, 1000);
+    }, 2500);
   }
 
   stop() {
@@ -98,6 +104,10 @@ module.exports = class MonoContrastVisualizer {
     if (this.mountTimer !== null) {
       clearInterval(this.mountTimer);
       this.mountTimer = null;
+    }
+    if (this._idleTimer) {
+      clearTimeout(this._idleTimer);
+      this._idleTimer = null;
     }
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
@@ -436,7 +446,7 @@ module.exports = class MonoContrastVisualizer {
 
   resizeCanvas() {
     if (!this.canvas || !this.ctx || !this.hostEl) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = 1;
     const rect =
       this.hostEl === document.body
         ? { width: window.innerWidth, height: window.innerHeight }
@@ -520,7 +530,7 @@ module.exports = class MonoContrastVisualizer {
     this.audioCtx = new AudioCtx();
     const sourceNode = this.audioCtx.createMediaStreamSource(stream);
     this.analyser = this.audioCtx.createAnalyser();
-    this.analyser.fftSize = 512;
+    this.analyser.fftSize = 256;
     this.analyser.smoothingTimeConstant = this.settings.smoothing;
     sourceNode.connect(this.analyser);
 
@@ -536,7 +546,7 @@ module.exports = class MonoContrastVisualizer {
       return `hsl(${(t * 360) % 360}, 100%, 55%)`;
     }
     if (mode === "theme") {
-      return getComputedStyle(document.documentElement).getPropertyValue("--hc-accent").trim() || "#ffffff";
+      return this._cachedAccent || "#ffffff";
     }
     if (mode === "custom") {
       const grad = ctx.createLinearGradient(-gradientSpan, 0, gradientSpan, 0);
@@ -556,15 +566,52 @@ module.exports = class MonoContrastVisualizer {
 
   renderLoop() {
     if (!this.running) return;
+
+    // Пауза при свёрнутом окне / скрытой вкладке
+    if (document.hidden) {
+      this._idleTimer = setTimeout(() => this.renderLoop(), 250);
+      return;
+    }
+
+    const now = performance.now();
+    if (now - (this._lastFrameAt || 0) < 33) {
+      this.rafId = requestAnimationFrame(() => this.renderLoop());
+      return;
+    }
+    this._lastFrameAt = now;
+
+    if (!this.ctx || !this.analyser || !this.dataArray) {
+      this.rafId = requestAnimationFrame(() => this.renderLoop());
+      return;
+    }
+
+    this.analyser.getByteFrequencyData(this.dataArray);
+
+    // Автопауза в тишине (не перерисовываем пустой кадр 30–144 раза в секунду)
+    let peak = 0;
+    for (let i = 0; i < this.dataArray.length; i++) {
+      if (this.dataArray[i] > peak) peak = this.dataArray[i];
+    }
+    if (peak > 1) {
+      this._lastActiveAt = now;
+      this._clearedOnIdle = false;
+    } else if (now - (this._lastActiveAt || 0) > 800) {
+      if (!this._clearedOnIdle) {
+        const w0 = this._width || window.innerWidth;
+        const h0 = this._height || window.innerHeight;
+        this.ctx.clearRect(0, 0, w0, h0);
+        this._clearedOnIdle = true;
+      }
+      this._idleTimer = setTimeout(() => this.renderLoop(), 120);
+      return;
+    }
+
     this.rafId = requestAnimationFrame(() => this.renderLoop());
-    if (!this.ctx || !this.analyser || !this.dataArray) return;
 
     const ctx = this.ctx;
     const w = this._width || window.innerWidth;
     const h = this._height || window.innerHeight;
     ctx.clearRect(0, 0, w, h);
-
-    this.analyser.getByteFrequencyData(this.dataArray);
 
     const cx = w * (Math.max(0, Math.min(100, Number(this.settings.posX) ?? 50)) / 100);
     const cy = h * (Math.max(0, Math.min(100, Number(this.settings.posY) ?? 50)) / 100);
@@ -619,7 +666,7 @@ module.exports = class MonoContrastVisualizer {
         const cos = Math.cos(a);
         const sin = Math.sin(a);
 
-        ctx.strokeStyle = perBarRainbow ? this.getColorAt(i / barCount, ctx, radius) : sharedStroke;
+        ctx.strokeStyle = perBarRainbow ? `hsl(${((i / barCount) * 360) % 360}, 100%, 55%)` : sharedStroke;
         ctx.beginPath();
         ctx.moveTo(cos * radius, sin * radius);
         ctx.lineTo(cos * (radius + barLen), sin * (radius + barLen));
