@@ -64,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.17";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.18";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -206,13 +206,33 @@ html.custom-theme-background.theme-light .theme-darker,
 html.custom-theme-background.theme-light .theme-ash,
 html.custom-theme-background.theme-light .theme-midnight,
 .custom-theme-background.theme-light {
-  --panel-bg: rgba(255, 255, 255, 0.28);
-  --panel-bg-alt: rgba(255, 255, 255, 0.38);
-  --voice-chat-bg: rgba(255, 255, 255, 0.32);
-  --chat-input-bg: rgba(255, 255, 255, 0.34);
+  --panel-bg: rgba(255, 255, 255, 0.55);
+  --panel-bg-alt: rgba(255, 255, 255, 0.62);
+  --voice-chat-bg: rgba(255, 255, 255, 0.58);
+  --chat-input-bg: rgba(255, 255, 255, 0.58);
   --overlay-bg: rgba(250, 250, 252, 0.94);
   --border-color: rgba(0, 0, 0, 0.38);
   --border-subtle-color: rgba(0, 0, 0, 0.18);
+}
+
+/* Выравниваем прозрачность всех островов в светлой и тёмной Nitro-темах */
+html.custom-theme-background.theme-light nav[class*="guilds_"],
+html.custom-theme-background.theme-light div[class*="sidebarList_"],
+html.custom-theme-background.theme-light section[class*="panels_"],
+html.custom-theme-background.theme-light div[class*="subtitleContainer_"],
+html.custom-theme-background.theme-light main[class*="chatContent_"],
+html.custom-theme-background.theme-light aside[class*="membersWrap_"],
+html.custom-theme-background.theme-light div[class*="peopleColumn_"],
+html.custom-theme-background.theme-light div[class*="nowPlayingColumn_"],
+html.custom-theme-background:not(.theme-light) nav[class*="guilds_"],
+html.custom-theme-background:not(.theme-light) div[class*="sidebarList_"],
+html.custom-theme-background:not(.theme-light) section[class*="panels_"],
+html.custom-theme-background:not(.theme-light) div[class*="subtitleContainer_"],
+html.custom-theme-background:not(.theme-light) main[class*="chatContent_"],
+html.custom-theme-background:not(.theme-light) aside[class*="membersWrap_"],
+html.custom-theme-background:not(.theme-light) div[class*="peopleColumn_"],
+html.custom-theme-background:not(.theme-light) div[class*="nowPlayingColumn_"] {
+  background-color: var(--panel-bg) !important;
 }
 
 /* Перекрашиваем внутренние .theme-dark панели (сайдбар, шапку, чат, участников, модалки) в светлой и пепельной темах */
