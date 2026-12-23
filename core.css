@@ -64,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.18";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.19";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -822,6 +822,22 @@ div[role="menu"][class*="menu_"] {
 div[class*="tooltip_"] {
   background: var(--tooltip-bg) !important;
   border: 1px solid var(--tooltip-border-color) !important;
+}
+
+/* Фикс прозрачной липкой шапки при прокрутке в настройках сервера (Роли и др.) */
+div[class*="standardSidebarView_"],
+div[class*="contentRegion_"] {
+  --background-base-lowest: var(--settings-bg);
+  --background-base-lower: var(--settings-bg);
+  --background-base-low: var(--settings-bg);
+  --background-primary: var(--settings-bg);
+}
+
+div[class*="stickyHeader_"],
+div[class*="stickyHeaderElevated_"],
+div[class*="headerContainer_"][class*="sticky"] {
+  background-color: var(--settings-bg) !important;
+  z-index: 10 !important;
 }
 
 /* Внутренние панели настроек, виджетов профиля и значков */
