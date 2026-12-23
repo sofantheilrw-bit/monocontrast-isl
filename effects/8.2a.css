@@ -1,0 +1,33 @@
+/* [8.2a] Статичный градиент (у каждой панели свой) */
+nav[class*="guilds_"],
+div[class*="sidebarList_"],
+section[class*="panels_"],
+div[class*="subtitleContainer_"],
+main[class*="chatContent_"],
+aside[class*="membersWrap_"],
+aside[class*="aside_"]:not([class*="custom-profile-theme"]):not([class*="custom-theme-background"]),
+div[class*="chatLayerWrapper_"] > div[class*="container_"]:not([class*="chatTarget_"]),
+div[class*="page_"] > main > section[role="navigation"],
+div[class*="peopleColumn_"],
+div[class*="nowPlayingColumn_"],
+div[class*="homeWrapper_"] > section[role="navigation"],
+div[class*="homeWrapper_"] > div[class*="container_"],
+div[class*="homeWrapper_"] > div[class*="scroller_"],
+div[class*="page_"] > div[class*="container_"] > section[class*="headerBar_"],
+div[class*="page_"] > div[class*="container_"] > div[class*="scroller_"],
+div[class*="page_"] > section[class*="container_"] > div[class*="container_"],
+div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"],
+div[class*="page_"] > div[class*="chat_"] > section[class*="header_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="pageBody_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="tabBar_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="scroller_"],
+div[class*="chat_"] > div[class*="content_"] > div[class*="container_"]:has(> div[class*="list_"][data-list-id^="forum-channel-list-"]),
+div[class*="page_"] > div[class*="chat_"] > div[class*="scrollerBase_"]:has(div[class*="mainTableContainer_"]) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  background-image:
+    linear-gradient(var(--fx-8-2-panel-bg, var(--panel-bg)), var(--fx-8-2-panel-bg, var(--panel-bg))),
+    var(--fx-grad-static, linear-gradient(135deg, #ff6ac1, #7b61ff, #00e5ff)) !important;
+  background-origin: border-box !important;
+  background-clip: padding-box, border-box !important;
+}
