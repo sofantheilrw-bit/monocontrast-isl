@@ -64,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.20";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.21";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -491,13 +491,30 @@ div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_
 div[class*="page_"] > div[class*="chat_"] > section[class*="header_"],
 div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="pageBody_"],
 div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="tabBar_"],
-div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="scroller_"] {
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="scroller_"],
+div[class*="chat_"] > div[class*="content_"] > div[class*="container_"]:has(> div[class*="list_"][data-list-id^="forum-channel-list-"]),
+div[class*="page_"] > div[class*="chat_"] > div[class*="scrollerBase_"]:has(div[class*="mainTableContainer_"]) {
   background-color: var(--panel-bg) !important;
   border: var(--border-width) solid var(--border-color) !important;
   border-radius: var(--panel-radius) !important;
   overflow: hidden;
   box-sizing: border-box !important;
   contain: layout style;
+}
+
+/* Внутренние фоны таблицы «Участники» и карточек форума */
+div[class*="mainTableContainer_"] {
+  background: transparent !important;
+}
+
+div[class*="container_"]:has(> div[class*="list_"][data-list-id^="forum-channel-list-"]) div[class*="mainCard_"] {
+  background-color: var(--panel-bg-alt) !important;
+  border: 1px solid var(--border-subtle-color) !important;
+  border-radius: calc(var(--panel-radius) - 4px) !important;
+}
+
+div[class*="container_"]:has(> div[class*="list_"][data-list-id^="forum-channel-list-"]) div[class*="mainCard_"]:hover {
+  border-color: var(--border-color) !important;
 }
 
 /* Чат внутри голосового канала (отдельные переменные кастомизации) */
@@ -530,7 +547,7 @@ div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_
   min-height: 0 !important;
 }
 
-/* Просмотр каналов и Каналы и роли: шапка и табы — фиксированная высота, тело — тянется */
+/* Просмотр каналов, Каналы и роли, Форумы и Участники: шапка и табы — фикс. высота, тело — тянется */
 div[class*="page_"] > div[class*="chat_"] > section[class*="header_"],
 div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="tabBar_"] {
   height: auto !important;
@@ -546,7 +563,9 @@ div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*=
 }
 
 div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="pageBody_"],
-div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="scroller_"] {
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="scroller_"],
+div[class*="chat_"] > div[class*="content_"] > div[class*="container_"]:has(> div[class*="list_"][data-list-id^="forum-channel-list-"]),
+div[class*="page_"] > div[class*="chat_"] > div[class*="scrollerBase_"]:has(div[class*="mainTableContainer_"]) {
   flex: 1 1 auto !important;
   height: auto !important;
   min-height: 0 !important;
