@@ -2,7 +2,7 @@
  * @name MonoContrast ISL
  * @author Ⅱ
  * @description Редактируемый цветной высокий контраст
- * @version 1.0.6
+ * @version 1.0.11
  */
 
 /* =========================================================
@@ -64,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.19";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.5";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -380,8 +380,8 @@ div[class*="nowPlayingColumn_"] div[class*="scroller_"] {
 }
 
 /* Скрытие встроенных линий-разделителей, градиентов и фейдов */
-div[class*="sidebar_"]::before,
-div[class*="sidebar_"]::after,
+div[class*="base_"] > div[class*="content_"] > div[class*="sidebar_"]::before,
+div[class*="base_"] > div[class*="content_"] > div[class*="sidebar_"]::after,
 nav[class*="guilds_"]::before,
 nav[class*="guilds_"]::after,
 div[class*="chatGradient_"],
@@ -396,7 +396,7 @@ div[class*="sidebarList_"] > nav[class*="privateChannels_"] > div[class*="scroll
 /* =========================================================
    3. СЕТКА САЙДБАРА (guilds слева, channels / panels справа)
    ========================================================= */
-div[class*="sidebar_"] {
+div[class*="base_"] > div[class*="content_"] > div[class*="sidebar_"] {
   display: grid !important;
   grid-template-columns: var(--custom-guild-list-width, 72px) minmax(0, 1fr) !important;
   grid-template-rows: minmax(0, 1fr) auto !important;
