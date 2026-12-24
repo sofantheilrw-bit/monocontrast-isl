@@ -64,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.21";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.22";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -500,6 +500,19 @@ div[class*="page_"] > div[class*="chat_"] > div[class*="scrollerBase_"]:has(div[
   overflow: hidden;
   box-sizing: border-box !important;
   contain: layout style;
+}
+
+
+/* Фикс баннера сервера: скругляем верхние углы под рамку острова и не перекрываем border */
+div[class*="sidebarList_"] div[class*="container_"][data-has-banner] header[class*="header_"],
+div[class*="sidebarList_"] div[class*="animatedContainer_"],
+div[class*="sidebarList_"] div[class*="bannerImage_"],
+div[class*="sidebarList_"] img[class*="bannerImg_"] {
+  border-top-left-radius: calc(var(--panel-radius) - var(--border-width)) !important;
+  border-top-right-radius: calc(var(--panel-radius) - var(--border-width)) !important;
+}
+div[class*="sidebarList_"] div[class*="animatedContainer_"] {
+  overflow: hidden !important;
 }
 
 /* Внутренние фоны таблицы «Участники» и карточек форума */
