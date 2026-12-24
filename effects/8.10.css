@@ -1,0 +1,103 @@
+@import url("https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&family=Tektur:wght@400;600&display=swap");
+
+/* [8.10] Ретро-экран и стили: CRT / 8-bit / 16-bit / 32-bit / Консоль / Код (IDE)
+   Покрывает все острова, «Просмотр каналов», «Каналы и роли», форумы, «Участников»,
+   голосовой чат, звуковую панель, все модалки («Мероприятия», «Добавить сервер», профиль). */
+:root,
+.theme-dark,
+.theme-midnight,
+.theme-light,
+.visual-refresh {
+  --font-primary: var(--fx-8-10-font, var(--hc-font-main));
+  --font-display: var(--fx-8-10-font, var(--hc-font-display));
+  --font-headline: var(--fx-8-10-font, var(--hc-font-display));
+}
+
+nav[class*="guilds_"],
+div[class*="sidebarList_"],
+section[class*="panels_"],
+div[class*="subtitleContainer_"],
+main[class*="chatContent_"],
+aside[class*="membersWrap_"],
+aside[class*="aside_"]:not([class*="custom-profile-theme"]):not([class*="custom-theme-background"]),
+div[class*="callContainer_"],
+div[class*="chatLayerWrapper_"] > div[class*="container_"]:not([class*="chatTarget_"]),
+div[class*="page_"] > main > section[role="navigation"],
+div[class*="peopleColumn_"],
+div[class*="nowPlayingColumn_"],
+div[class*="homeWrapper_"] > section[role="navigation"],
+div[class*="homeWrapper_"] > div[class*="container_"],
+div[class*="homeWrapper_"] > div[class*="scroller_"],
+div[class*="page_"] > div[class*="container_"] > section[class*="headerBar_"],
+div[class*="page_"] > div[class*="container_"] > div[class*="scroller_"],
+div[class*="page_"] > section[class*="container_"] > div[class*="container_"],
+div[class*="page_"] > section[class*="container_"] > div[class*="outerContainer_"],
+div[class*="page_"] > div[class*="chat_"] > section[class*="header_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="pageBody_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="tabBar_"],
+div[class*="page_"] > div[class*="chat_"] > div[class*="content_"] > div[class*="scroller_"],
+div[class*="chat_"] > div[class*="content_"] > div[class*="container_"]:has(> div[class*="list_"][data-list-id^="forum-channel-list-"]),
+div[class*="page_"] > div[class*="chat_"] > div[class*="scrollerBase_"]:has(div[class*="mainTableContainer_"]) {
+  border-radius: var(--fx-8-10-radius, var(--panel-radius)) !important;
+  border: var(--fx-8-10-border-width, var(--border-width)) solid var(--fx-8-10-border-color, var(--border-color)) !important;
+  box-shadow: var(--fx-8-10-shadow, none) !important;
+  font-family: var(--fx-8-10-font, var(--hc-font-main));
+}
+
+div[data-mana-component="modal"],
+div[data-mana-component="layer-modal"],
+div[role="menu"][class*="menu_"],
+div[role="dialog"][aria-modal="true"],
+div[class*="layerContainer_"] div[class*="focusLock_"] > div,
+div[class*="picker_"][role="dialog"],
+div[class*="modalRoot_"],
+div[class*="rootWithShadow_"],
+div[class*="profileContentOuter_"]:not([class*="custom-profile-theme"]):not([class*="custom-theme-background"]),
+aside[class*="editingPanel_"],
+div[class*="orbWalletContainer_"],
+div[class*="user-profile-popout"]:not([class*="custom-profile-theme"]):not([class*="custom-theme-background"]),
+div[class*="accountPopout_"] {
+  border-radius: var(--fx-8-10-modal-radius, var(--fx-8-10-radius, var(--overlay-radius))) !important;
+  border: var(--fx-8-10-border-width, var(--border-width)) solid var(--fx-8-10-border-color, var(--overlay-border-color)) !important;
+  box-shadow: var(--fx-8-10-shadow, none) !important;
+  font-family: var(--fx-8-10-font, var(--hc-font-main));
+}
+
+/* Звуковая панель: единая цельная рамка */
+div[id^="popout_"] div[class*="picker_"][role="dialog"] {
+  background: var(--overlay-bg) !important;
+  overflow: hidden !important;
+}
+div[id^="popout_"] div[class*="categoryList_"] {
+  border: none !important;
+  border-right: 1px solid var(--border-subtle-color) !important;
+  border-radius: 0 !important;
+}
+
+div[class*="channelTextArea_"] div[class*="scrollableContainer_"]:focus-within {
+  border-color: var(--fx-8-10-input-focus, var(--chat-input-border)) !important;
+  box-shadow: var(--fx-8-10-input-shadow, none) !important;
+}
+
+img, canvas {
+  image-rendering: var(--fx-8-10-img-render, auto);
+}
+
+#app-mount::after {
+  z-index: var(--fx-crt-z, 9999) !important;
+  background: var(
+    --fx-8-10-overlay,
+    repeating-linear-gradient(
+      0deg,
+      var(--fx-scanline-color, rgba(255, 255, 255, 0.03)) 0px,
+      var(--fx-scanline-color, rgba(255, 255, 255, 0.03)) 1px,
+      transparent 1px,
+      transparent var(--fx-scanline-gap, 3px)
+    ),
+    radial-gradient(
+      circle at center,
+      transparent var(--fx-vignette-start, 58%),
+      var(--fx-vignette-color, rgba(0, 0, 0, 0.45)) 100%
+    )
+  ) !important;
+}
