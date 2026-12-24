@@ -1,0 +1,13 @@
+/* [8.6] Живой переливающийся градиент фона окна */
+@keyframes mc-bg-shift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+#app-mount::before {
+  background-image: var(--fx-bg-grad, linear-gradient(125deg, #090611, #141b3d, #231130, #07191d, #090611)) !important;
+  background-size: var(--fx-bg-size, 300% 300%) !important;
+  opacity: var(--fx-bg-opacity, 1);
+  will-change: background-position;
+  animation: mc-bg-shift var(--fx-bg-speed, 22s) ease infinite !important;
+}
