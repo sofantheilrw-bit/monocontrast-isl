@@ -1,9 +1,0 @@
-/* [8.9] Пульсирующий индикатор непрочитанных сообщений */
-@keyframes mc-unread-pulse {
-  0%, 100% { filter: brightness(1); }
-  50%      { filter: brightness(var(--fx-unread-brightness, 1.45)); }
-}
-div[class*="unreadPill_"],
-div[class*="newMessagesBar_"] {
-  animation: mc-unread-pulse var(--fx-unread-speed, 2s) ease-in-out infinite !important;
-}
