@@ -64,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.22";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.23";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -377,6 +377,13 @@ div[class*="nowPlayingColumn_"] > aside,
 div[class*="nowPlayingColumn_"] div[class*="scroller_"] {
   border: none !important;
   box-shadow: none !important;
+}
+
+
+/* Фикс чёрной полосы-тени в шапке канала перед иконками */
+div[class*="subtitleContainer_"] div[class*="children_"]::after {
+  display: none !important;
+  background: none !important;
 }
 
 /* Скрытие встроенных линий-разделителей, градиентов и фейдов */
