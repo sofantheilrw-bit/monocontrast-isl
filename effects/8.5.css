@@ -81,6 +81,13 @@ div[class*="channelTextArea_"] div[class*="inner_"]::before {
   opacity: 0.9;
 }
 
+
+/* Шапка канала/ЛС: делаем внутренние слои прозрачными, чтобы inset-свечение 8.5 не перекрывалось */
+div[class*="subtitleContainer_"] > section[class*="title_"],
+div[class*="subtitleContainer_"] > section[class*="container_"] {
+  background: transparent !important;
+}
+
 canvas[class*="visualizer"],
 div[class*="visualizer"],
 div[class*="visualizer"] canvas,
