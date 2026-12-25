@@ -9,6 +9,12 @@
   --font-primary: var(--fx-8-10-font, var(--hc-font-main));
   --font-display: var(--fx-8-10-font, var(--hc-font-display));
   --font-headline: var(--fx-8-10-font, var(--hc-font-display));
+  --panel-radius: var(--fx-8-10-radius, 0px);
+  --overlay-radius: var(--fx-8-10-modal-radius, var(--fx-8-10-radius, 0px));
+  --radius-xs: var(--fx-8-10-radius, 0px);
+  --radius-sm: var(--fx-8-10-radius, 0px);
+  --radius-md: var(--fx-8-10-radius, 0px);
+  --radius-lg: var(--fx-8-10-radius, 0px);
 }
 
 nav[class*="guilds_"],
@@ -85,6 +91,12 @@ div[class*="sidebarList_"] div[class*="bannerImage_"],
 div[class*="sidebarList_"] img[class*="bannerImg_"] {
   border-top-left-radius: max(0px, calc(var(--fx-8-10-radius, var(--panel-radius)) - var(--fx-8-10-border-width, var(--border-width)))) !important;
   border-top-right-radius: max(0px, calc(var(--fx-8-10-radius, var(--panel-radius)) - var(--fx-8-10-border-width, var(--border-width)))) !important;
+}
+
+/* Шапка канала/ЛС: делаем внутренние слои прозрачными, чтобы inset-свечение 8.10 не перекрывалось */
+div[class*="subtitleContainer_"] > section[class*="title_"],
+div[class*="subtitleContainer_"] > section[class*="container_"] {
+  background: transparent !important;
 }
 
 div[id^="popout_"] div[class*="picker_"][role="dialog"] {
