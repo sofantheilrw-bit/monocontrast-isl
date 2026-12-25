@@ -60,6 +60,24 @@ div[class*="accountPopout_"] {
   font-family: var(--fx-8-10-font, var(--hc-font-main));
 }
 
+/* Убираем остаточные скругления внутри профилей, Nitro-карточек и баннеров (не трогая их градиент и фон) */
+div[class*="user-profile-popout"],
+div[class*="user-profile-popout"] > div[class*="inner_"],
+div[class*="user-profile-popout"] div[class*="outer_"],
+div[class*="profileContentOuter_"],
+div[class*="profileContentOuter_"] > div[class*="inner_"],
+div[class*="accountPopout_"] div[class*="inner_"] {
+  border-radius: var(--fx-8-10-modal-radius, var(--fx-8-10-radius, var(--overlay-radius))) !important;
+}
+
+div[class*="user-profile-popout"] div[class*="banner_"],
+div[class*="accountPopout_"] div[class*="banner_"],
+div[class*="user-profile-popout"] svg[class*="banner_"],
+div[class*="accountPopout_"] svg[class*="banner_"],
+div[class*="profileContentOuter_"] div[class*="banner_"] {
+  border-radius: var(--fx-8-10-modal-radius, var(--fx-8-10-radius, var(--overlay-radius))) var(--fx-8-10-modal-radius, var(--fx-8-10-radius, var(--overlay-radius))) 0 0 !important;
+}
+
 div[id^="popout_"] div[class*="picker_"][role="dialog"] {
   background: var(--overlay-bg) !important;
   overflow: hidden !important;
@@ -81,6 +99,8 @@ img, canvas:not([class*="mc-viz"]):not([class*="visualizer"]):not([id*="mc-viz"]
 
 #app-mount::after {
   z-index: var(--fx-crt-z, 9999) !important;
+  will-change: transform;
+  contain: strict;
   background: var(
     --fx-8-10-overlay,
     repeating-linear-gradient(
