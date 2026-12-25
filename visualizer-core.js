@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 1.0.1
+ * @version 1.0.2
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -92,20 +92,14 @@ module.exports = class MonoContrastVisualizer {
     this._lastFrameAt = 0;
     this._lastActiveAt = performance.now();
     this._clearedOnIdle = false;
-    const refreshCachedTheme = () => {
-      const cs = getComputedStyle(document.documentElement);
-      this._cachedAccent = cs.getPropertyValue("--hc-accent").trim() || "#ffffff";
-      this._cachedFont = cs.getPropertyValue("--fx-8-10-font").trim() || cs.getPropertyValue("--hc-font-display").trim() || '"Times New Roman", Georgia, serif';
-    };
-    refreshCachedTheme();
-
     this.mountTimer = setInterval(() => {
       if (!this.running || document.hidden) return;
       if (!this.canvas || !document.body.contains(this.canvas) || this.resolveTarget().host !== this.hostEl) {
         this.mountCanvas();
       }
-      refreshCachedTheme();
-      this.detectThemeAndEffects(true);
+      if (!this._clearedOnIdle) {
+        this.detectThemeAndEffects(false);
+      }
     }, 2500);
   }
 
@@ -169,16 +163,21 @@ module.exports = class MonoContrastVisualizer {
 
     const themeActive = this.isMonoContrastActive();
     const rootStyle = getComputedStyle(document.documentElement);
-    const pluginCfg = (this.settings.syncSettings && typeof BdApi !== "undefined" && BdApi.Data)
-      ? (BdApi.Data.load("MonoContrastSettings", "settings") || null)
-      : null;
+    let pluginCfg = null;
+    if (this.settings.syncSettings && typeof BdApi !== "undefined" && BdApi.Data) {
+      if (force || !this._lastPluginLoadAt || now - this._lastPluginLoadAt > 5000) {
+        this._cachedPluginCfg = BdApi.Data.load("MonoContrastSettings", "settings") || null;
+        this._lastPluginLoadAt = now;
+      }
+      pluginCfg = this._cachedPluginCfg;
+    }
     const pluginVars = (pluginCfg && pluginCfg.vars) ? pluginCfg.vars : {};
     const pluginEnabled = (pluginCfg && (pluginCfg.effects || pluginCfg.enabled)) ? (pluginCfg.effects || pluginCfg.enabled) : {};
     const isEffectAllowed = name => {
       if (!name.startsWith("--fx-")) return true;
       if (name.startsWith("--fx-8-10-")) return Boolean(pluginEnabled["8.10"] || document.getElementById("mc-settings-fx-8-10"));
       if (name.startsWith("--fx-rainbow-")) return Boolean(pluginEnabled["8.4"] || document.getElementById("mc-settings-fx-8-4"));
-      if (name.startsWith("--fx-grad-shimmer")) return Boolean(pluginEnabled["8.3a"] || pluginEnabled["8.3b"] || document.getElementById("mc-settings-fx-8-3a") || document.getElementById("mc-settings-fx-8-3b"));
+      if (name.startsWith("--fx-grad-shimmer") || name.startsWith("--fx-shimmer-")) return Boolean(pluginEnabled["8.3a"] || pluginEnabled["8.3b"] || document.getElementById("mc-settings-fx-8-3a") || document.getElementById("mc-settings-fx-8-3b"));
       if (name.startsWith("--fx-grad-static")) return Boolean(pluginEnabled["8.2a"] || pluginEnabled["8.2b"] || document.getElementById("mc-settings-fx-8-2a") || document.getElementById("mc-settings-fx-8-2b"));
       if (name.startsWith("--fx-neon-") || name.startsWith("--fx-console-") || name.startsWith("--fx-input-")) return Boolean(pluginEnabled["8.5"] || document.getElementById("mc-settings-fx-8-5"));
       if (name.startsWith("--fx-hover-")) return Boolean(pluginEnabled["8.7"] || document.getElementById("mc-settings-fx-8-7"));
@@ -194,6 +193,8 @@ module.exports = class MonoContrastVisualizer {
     const accent = getVar("--hc-accent") || "#ffffff";
     const borderVar = getVar("--border-color") || accent;
     const coreVer = getVar("--mc-core-version").replace(/^["']|["']$/g, "");
+    this._cachedAccent = accent;
+    this._cachedFont = getVar("--fx-8-10-font") || getVar("--hc-font-display") || '"Times New Roman", Georgia, serif';
 
     const sampleEl =
       (this.hostEl && this.hostEl !== document.body ? this.hostEl : null) ||
@@ -225,8 +226,10 @@ module.exports = class MonoContrastVisualizer {
 
       if (anim.includes("mc-rainbow-border")) {
         animType = "rainbow";
-        animSpeed = parseSec(getVar("--fx-rainbow-speed") || cs.animationDuration, 8);
-        animDir = (getVar("--fx-rainbow-direction") || cs.animationDirection || "").includes("reverse") ? -1 : 1;
+        const rawRbSpeed = rootStyle.getPropertyValue("--fx-rainbow-speed").trim() || pluginVars["--fx-rainbow-speed"] || cs.animationDuration;
+        const rawRbDir = rootStyle.getPropertyValue("--fx-rainbow-direction").trim() || pluginVars["--fx-rainbow-direction"] || cs.animationDirection || "";
+        animSpeed = parseSec(rawRbSpeed, 8);
+        animDir = String(rawRbDir).includes("reverse") ? -1 : 1;
         // v0.9.1: читаем кастомные цвета RGB-обводки 8.4 прямо с клиента
         const customStops = [1, 2, 3, 4, 5, 6]
           .map(i => getVar(`--fx-rainbow-c${i}`))
@@ -241,8 +244,10 @@ module.exports = class MonoContrastVisualizer {
         }
       } else if (anim.includes("mc-shimmer-global") || anim.includes("mc-shimmer-local")) {
         animType = "shimmer";
-        animSpeed = parseSec(getVar("--fx-shimmer-speed") || cs.animationDuration, anim.includes("mc-shimmer-global") ? 8 : 6);
-        animDir = (getVar("--fx-shimmer-direction") || cs.animationDirection || "").includes("reverse") ? -1 : 1;
+        const rawShSpeed = rootStyle.getPropertyValue("--fx-shimmer-speed").trim() || pluginVars["--fx-shimmer-speed"] || cs.animationDuration;
+        const rawShDir = rootStyle.getPropertyValue("--fx-shimmer-direction").trim() || pluginVars["--fx-shimmer-direction"] || cs.animationDirection || "";
+        animSpeed = parseSec(rawShSpeed, anim.includes("mc-shimmer-global") ? 8 : 6);
+        animDir = String(rawShDir).includes("reverse") ? -1 : 1;
         const varGrad = getVar("--fx-grad-shimmer");
         const extracted = this.extractColorsFromString(varGrad || bgImg);
         if (extracted.length >= 2) colors = varGrad ? extracted : extracted.slice(-5);
@@ -297,7 +302,7 @@ module.exports = class MonoContrastVisualizer {
           modeLabel = "Режим 8.5 (Редактор кода / IDE)";
         } else if ((appBefore.animationName || "").includes("mc-bg-shift")) {
           animType = "bg";
-          animSpeed = parseSec(getVar("--fx-bg-speed") || appBefore.animationDuration, 22);
+          animSpeed = parseSec(rootStyle.getPropertyValue("--fx-bg-speed").trim() || pluginVars["--fx-bg-speed"] || appBefore.animationDuration, 22);
           const varGrad = getVar("--fx-bg-grad");
           const extracted = this.extractColorsFromString(varGrad || appBefore.backgroundImage);
           if (extracted.length >= 2) colors = extracted;
@@ -657,7 +662,11 @@ module.exports = class MonoContrastVisualizer {
     const palette = info.colors && info.colors.length ? info.colors : ["#ffffff"];
     if (palette.length === 1) return palette[0];
     if (info.animSpeed > 0) {
-      const phase = ((Date.now() / 1000) / info.animSpeed) * (info.animDir || 1);
+      const nowMs = performance.now();
+      const dt = Math.min(0.2, Math.max(0, (nowMs - (this._lastPhaseAt || nowMs)) / 1000));
+      this._lastPhaseAt = nowMs;
+      this._animPhase = (this._animPhase || 0) + (dt / info.animSpeed) * (info.animDir || 1);
+      const phase = this._animPhase;
       if (info.animType === "rainbow") {
         // Плавная интерполяция RGB-палитры 8.4 без getComputedStyle в renderLoop (синхронно с mc-rainbow-border)
         const n = palette.length;
@@ -703,7 +712,7 @@ module.exports = class MonoContrastVisualizer {
     }
 
     const now = performance.now();
-    if (now - (this._lastFrameAt || 0) < 16) {
+    if (now - (this._lastFrameAt || 0) < 33) {
       this.rafId = requestAnimationFrame(() => this.renderLoop());
       return;
     }
