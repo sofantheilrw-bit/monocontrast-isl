@@ -1,5 +1,5 @@
-<img width="1080" height="540" alt="banner" src="https://github.com/user-attachments/assets/b26a6604-1f47-4fb4-a5ea-f0f0f71ba841" />
-[readme (1).md](https://github.com/user-attachments/files/36742692/readme.1.md)
+<img width="1080" height="540" alt="banner" src="https://github.com/user-attachments/assets/fc0614e8-5743-41d0-98c8-1f021839c1ce" />
+
 # MonoContrast ISL (MCI)
 
 > **Дисклеймер:** Для работы темы и плагинов **обязателен BetterDiscord** — без него ничего работать не будет. Тема может быть несовместима с рядом сторонних плагинов, а также с другими темами по очевидным причинам.
