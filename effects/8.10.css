@@ -45,10 +45,9 @@ div[class*="page_"] > div[class*="chat_"] > div[class*="scrollerBase_"]:has(div[
 div[data-mana-component="modal"],
 div[data-mana-component="layer-modal"],
 div[role="menu"][class*="menu_"],
-div[role="dialog"][aria-modal="true"],
-div[class*="layerContainer_"] div[class*="focusLock_"] > div,
+div[role="dialog"][aria-modal="true"]:not([class*="mediaViewer"]):not([class*="carouselModal"]):not([class*="lightbox"]),
 div[class*="picker_"][role="dialog"],
-div[class*="modalRoot_"],
+div[class*="modalRoot_"]:not([class*="mediaViewer"]):not([class*="carouselModal"]):not([class*="lightbox"]),
 div[class*="rootWithShadow_"],
 div[class*="profileContentOuter_"]:not([class*="custom-profile-theme"]):not([class*="custom-theme-background"]),
 aside[class*="editingPanel_"],
@@ -76,7 +75,7 @@ div[class*="channelTextArea_"] div[class*="scrollableContainer_"]:focus-within {
   box-shadow: var(--fx-8-10-input-shadow, none) !important;
 }
 
-img, canvas {
+img, canvas:not([class*="mc-viz"]):not([class*="visualizer"]):not([id*="mc-viz"]) {
   image-rendering: var(--fx-8-10-img-render, auto);
 }
 
@@ -99,6 +98,7 @@ img, canvas {
   ) !important;
 }
 
+canvas[class*="mc-viz"],
 canvas[class*="visualizer"],
 div[class*="visualizer"],
 div[class*="visualizer"] canvas,
@@ -110,4 +110,5 @@ div[class*="voiceVisualizer"] {
   animation: none !important;
   filter: none !important;
   mix-blend-mode: normal !important;
+  image-rendering: auto !important;
 }
