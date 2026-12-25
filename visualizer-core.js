@@ -186,9 +186,9 @@ module.exports = class MonoContrastVisualizer {
       return false;
     };
     const getVar = name => {
+      if (!isEffectAllowed(name)) return "";
       const live = rootStyle.getPropertyValue(name).trim();
       if (live) return live;
-      if (!isEffectAllowed(name)) return "";
       return pluginVars[name] ? String(pluginVars[name]).trim() : "";
     };
     const accent = getVar("--hc-accent") || "#ffffff";
@@ -612,6 +612,31 @@ module.exports = class MonoContrastVisualizer {
     this.renderLoop();
   }
 
+  _parseColorToRgb(str) {
+    if (!str) return null;
+    if (!this._rgbCache) this._rgbCache = new Map();
+    const key = String(str).trim();
+    if (this._rgbCache.has(key)) return this._rgbCache.get(key);
+    let out = null;
+    const hex = key.match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+    if (hex) {
+      let h = hex[1];
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      const r = parseInt(h.slice(0, 2), 16);
+      const g = parseInt(h.slice(2, 4), 16);
+      const b = parseInt(h.slice(4, 6), 16);
+      const a = h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1;
+      out = [r, g, b, a];
+    } else {
+      const rgb = key.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+      if (rgb) {
+        out = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), rgb[4] !== undefined ? Number(rgb[4]) : 1];
+      }
+    }
+    this._rgbCache.set(key, out);
+    return out;
+  }
+
   getColorAt(t, ctx, gradientSpan) {
     const mode = this.settings.colorMode;
     const info = this.detectThemeAndEffects(false);
@@ -634,17 +659,21 @@ module.exports = class MonoContrastVisualizer {
     if (info.animSpeed > 0) {
       const phase = ((Date.now() / 1000) / info.animSpeed) * (info.animDir || 1);
       if (info.animType === "rainbow") {
-        // Только в RGB-режиме 8.4: берём точный живой интерполированный цвет прямо с рамки
-        const el = this._sampleEl;
-        if (el && el.isConnected) {
-          const bs = getComputedStyle(el).boxShadow || "";
-          const m = bs.match(/rgba?\([^)]+\)/);
-          if (m) return m[0];
-        }
-        // Запасной вариант: плавный расчёт фазы по палитре
+        // Плавная интерполяция RGB-палитры 8.4 без getComputedStyle в renderLoop (синхронно с mc-rainbow-border)
         const n = palette.length;
         const pos = (((phase % 1) + 1) % 1) * n;
         const i0 = Math.floor(pos) % n;
+        const i1 = (i0 + 1) % n;
+        const frac = pos - Math.floor(pos);
+        const c0 = this._parseColorToRgb(palette[i0]);
+        const c1 = this._parseColorToRgb(palette[i1]);
+        if (c0 && c1) {
+          const r = Math.round(c0[0] + (c1[0] - c0[0]) * frac);
+          const g = Math.round(c0[1] + (c1[1] - c0[1]) * frac);
+          const b = Math.round(c0[2] + (c1[2] - c0[2]) * frac);
+          const a = c0[3] + (c1[3] - c0[3]) * frac;
+          return a < 0.999 ? `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})` : `rgb(${r}, ${g}, ${b})`;
+        }
         return palette[i0];
       }
       // Вращаем градиент в такт с переливом 8.3a/8.3b или живым фоном 8.6
@@ -674,7 +703,7 @@ module.exports = class MonoContrastVisualizer {
     }
 
     const now = performance.now();
-    if (now - (this._lastFrameAt || 0) < 33) {
+    if (now - (this._lastFrameAt || 0) < 16) {
       this.rafId = requestAnimationFrame(() => this.renderLoop());
       return;
     }
@@ -720,7 +749,7 @@ module.exports = class MonoContrastVisualizer {
     const cx = w * (Math.max(0, Math.min(100, Number(this.settings.posX) ?? 50)) / 100);
     const cy = h * (Math.max(0, Math.min(100, Number(this.settings.posY) ?? 50)) / 100);
     const radius = Number(this.settings.radius) || 90;
-    const barCount = Math.max(16, Math.min(160, Number(this.settings.barCount) || 72));
+    const barCount = Math.max(16, Math.min(200, Number(this.settings.barCount) || 72));
     const maxBarHeight = Number(this.settings.maxBarHeight) || 65;
     const barWidth = Number(this.settings.barWidth) || 3.5;
     const sens = Number(this.settings.sensitivity) || 1.3;
