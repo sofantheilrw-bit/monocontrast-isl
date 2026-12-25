@@ -78,6 +78,15 @@ div[class*="profileContentOuter_"] div[class*="banner_"] {
   border-radius: var(--fx-8-10-modal-radius, var(--fx-8-10-radius, var(--overlay-radius))) var(--fx-8-10-modal-radius, var(--fx-8-10-radius, var(--overlay-radius))) 0 0 !important;
 }
 
+/* Баннер сервера в списке каналов: подгоняем верхние углы под радиус 8.10 */
+div[class*="sidebarList_"] div[class*="container_"][data-has-banner] header[class*="header_"],
+div[class*="sidebarList_"] div[class*="animatedContainer_"],
+div[class*="sidebarList_"] div[class*="bannerImage_"],
+div[class*="sidebarList_"] img[class*="bannerImg_"] {
+  border-top-left-radius: max(0px, calc(var(--fx-8-10-radius, var(--panel-radius)) - var(--fx-8-10-border-width, var(--border-width)))) !important;
+  border-top-right-radius: max(0px, calc(var(--fx-8-10-radius, var(--panel-radius)) - var(--fx-8-10-border-width, var(--border-width)))) !important;
+}
+
 div[id^="popout_"] div[class*="picker_"][role="dialog"] {
   background: var(--overlay-bg) !important;
   overflow: hidden !important;
