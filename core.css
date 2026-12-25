@@ -64,7 +64,7 @@
   
   /* --- Совместимость с Nitro --- */
   --nitro-nameplate-opacity: 1;         /* видимость именных табличек (nameplates) */
-  --mc-core-version: "core v1.0.23";     /* версия ядра (на GitHub) */
+  --mc-core-version: "core v1.0.24";     /* версия ядра (на GitHub) */
   --mc-client-version: "client legacy"; /* перезаписывается в файле клиента */
 
   /* --- Быстрые пресеты (раскомментируй нужную строку) --- */
@@ -317,8 +317,8 @@ div[class*="baseLayer_"],
 div[class*="baseLayer_"] > div[class*="container_"],
 div[class*="baseLayer_"] > div[class*="container_"] > div[class*="base_"],
 div[class*="baseLayer_"] > div[class*="container_"] > div[class*="base_"] > div[class*="content_"],
-div[class*="sidebar_"],
-div[class*="page_"],
+div[class*="base_"] > div[class*="content_"] > div[class*="sidebar_"],
+div[class*="base_"] > div[class*="content_"] > div[class*="page_"],
 div[class*="chat_"],
 div[class*="chat_"] > div[class*="content_"],
 div[class*="chat_"] > div[class*="content_"] > div[class*="container_"],
