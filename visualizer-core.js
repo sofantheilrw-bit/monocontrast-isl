@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 1.0.2
+ * @version 1.0.0
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
