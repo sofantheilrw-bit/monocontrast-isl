@@ -7,7 +7,7 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
@@ -22,10 +22,15 @@
     opacity: 1;
     transform: translateY(0);
   }
-  100% {
+  99% {
     clip-path: inset(0 0 0 0);
     opacity: 1;
     transform: translateY(0);
+  }
+  100% {
+    clip-path: none;
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -39,23 +44,22 @@
 div[role="menu"][class*="menu_"],
 div[data-mana-component="modal"],
 div[data-mana-component="layer-modal"],
-div[role="dialog"][aria-modal="true"],
-div[class*="layerContainer_"] div[class*="focusLock_"] > div,
+div[role="dialog"][aria-modal="true"]:not([class*="mediaViewer"]):not([class*="carouselModal"]):not([class*="lightbox"]),
 div[class*="picker_"][role="dialog"],
-div[class*="modalRoot_"],
+div[class*="modalRoot_"]:not([class*="mediaViewer"]):not([class*="carouselModal"]):not([class*="lightbox"]),
 div[class*="rootWithShadow_"],
 div[class*="profileContentOuter_"],
 aside[class*="editingPanel_"],
 div[class*="orbWalletContainer_"],
 div[class*="user-profile-popout"],
 div[class*="accountPopout_"] {
-  animation: var(--fx-pop-anim, mc-pop-in) var(--fx-pop-speed, 0.14s) var(--fx-pop-easing, ease-out) both !important;
+  animation: var(--fx-pop-anim, mc-pop-in) var(--fx-pop-speed, 0.14s) var(--fx-pop-easing, ease-out) backwards !important;
   transform-origin: bottom center;
 }
 
 div[role="menu"][class*="menu_"]::after,
 div[data-mana-component="modal"]::after,
-div[class*="modalRoot_"]::after,
+div[class*="modalRoot_"]:not([class*="mediaViewer"]):not([class*="carouselModal"]):not([class*="lightbox"])::after,
 div[class*="rootWithShadow_"]::after,
 div[class*="profileContentOuter_"]::after,
 aside[class*="editingPanel_"]::after,
