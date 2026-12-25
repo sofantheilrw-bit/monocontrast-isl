@@ -2,7 +2,7 @@
  * @name MonoContrastVisualizer
  * @author Ⅱ
  * @description Аудио-визуализатор с перетаскиванием, формами, поворотом и авто-адаптацией под цвета и режимы 8.x темы MonoContrast ISL
- * @version 1.0.0
+ * @version 1.0.1
  */
 
 const PLUGIN_NAME = "MonoContrastVisualizer";
@@ -173,13 +173,13 @@ module.exports = class MonoContrastVisualizer {
       ? (BdApi.Data.load("MonoContrastSettings", "settings") || null)
       : null;
     const pluginVars = (pluginCfg && pluginCfg.vars) ? pluginCfg.vars : {};
-    const pluginEnabled = (pluginCfg && pluginCfg.enabled) ? pluginCfg.enabled : {};
+    const pluginEnabled = (pluginCfg && (pluginCfg.effects || pluginCfg.enabled)) ? (pluginCfg.effects || pluginCfg.enabled) : {};
     const isEffectAllowed = name => {
       if (!name.startsWith("--fx-")) return true;
       if (name.startsWith("--fx-8-10-")) return Boolean(pluginEnabled["8.10"] || document.getElementById("mc-settings-fx-8-10"));
       if (name.startsWith("--fx-rainbow-")) return Boolean(pluginEnabled["8.4"] || document.getElementById("mc-settings-fx-8-4"));
-      if (name.startsWith("--fx-grad-shimmer")) return Boolean(pluginEnabled["8.3a"] || pluginEnabled["8.3b"]);
-      if (name.startsWith("--fx-grad-static")) return Boolean(pluginEnabled["8.2a"] || pluginEnabled["8.2b"]);
+      if (name.startsWith("--fx-grad-shimmer")) return Boolean(pluginEnabled["8.3a"] || pluginEnabled["8.3b"] || document.getElementById("mc-settings-fx-8-3a") || document.getElementById("mc-settings-fx-8-3b"));
+      if (name.startsWith("--fx-grad-static")) return Boolean(pluginEnabled["8.2a"] || pluginEnabled["8.2b"] || document.getElementById("mc-settings-fx-8-2a") || document.getElementById("mc-settings-fx-8-2b"));
       if (name.startsWith("--fx-neon-") || name.startsWith("--fx-console-") || name.startsWith("--fx-input-")) return Boolean(pluginEnabled["8.5"] || document.getElementById("mc-settings-fx-8-5"));
       if (name.startsWith("--fx-hover-")) return Boolean(pluginEnabled["8.7"] || document.getElementById("mc-settings-fx-8-7"));
       if (name.startsWith("--fx-bg-")) return Boolean(pluginEnabled["8.6"] || document.getElementById("mc-settings-fx-8-6"));
