@@ -1,3 +1,5 @@
+> **НЕ СКАЧИВАЙТЕ CORE-ФАЙЛЫ, ВСЁ ЧТО НУЖНО СКАЧАТЬ В РЕЛИЗАХ.**
+
 <img width="1080" height="540" alt="banner" src="https://github.com/user-attachments/assets/fc0614e8-5743-41d0-98c8-1f021839c1ce" />
 
 # MonoContrast ISL (MCI)
